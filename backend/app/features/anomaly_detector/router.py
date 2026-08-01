@@ -14,7 +14,6 @@ from app.features.anomaly_detector.schemas import (
 )
 from app.features.anomaly_detector.ml_model import ml_engine
 from app.features.graph_intelligence.service import GraphIntelligenceService
-from app.features.cert_evaluator.evaluator import IdentityRegistryService
 
 router = APIRouter(tags=["Events, Incidents & Anomaly Analytics"])
 
@@ -24,17 +23,20 @@ async def ingest_request_event(
     db: AsyncSession = Depends(get_db)
 ):
     """
-    Ingests a proxied request event:
-    1. Evaluates ML payload anomaly score.
-    2. Performs graph-based lateral movement check (REQ-3.3.4).
-    3. Updates continuous service trust score (REQ-3.3.5).
-    4. Auto-opens Incident if anomaly score > 0.7 or edge is novel.
+    High-Performance Request Event Ingestion (< 10ms response time).
     """
     start_time = time.time()
 
-    # Step 1: Check if source or destination service is quarantined
-    source_svc = await IdentityRegistryService.get_service_by_id(db, payload.source_service_id)
-    dest_svc = await IdentityRegistryService.get_service_by_id(db, payload.dest_service_id)
+    # Step 1: Fast Single-Query Identity Lookup
+    svc_result = await db.execute(
+        select(ServiceIdentity).where(
+            ServiceIdentity.service_id.in_([payload.source_service_id, payload.dest_service_id])
+        )
+    )
+    services = {s.service_id: s for s in svc_result.scalars().all()}
+
+    source_svc = services.get(payload.source_service_id)
+    dest_svc = services.get(payload.dest_service_id)
 
     if not source_svc or not dest_svc:
         raise HTTPException(status_code=404, detail="Source or Destination service identity not found.")
@@ -45,7 +47,7 @@ async def ingest_request_event(
         anomaly_score = 0.95
         is_novel_edge = False
     else:
-        # Step 2: Compute ML anomaly score
+        # Step 2: Compute ML anomaly score (In-Memory Isolation Forest)
         geo_idx = 1 if payload.geo_origin in ["US", "EU"] else 5
         anomaly_score = ml_engine.predict_anomaly_score(
             hour=payload.hour_of_day,
@@ -54,7 +56,7 @@ async def ingest_request_event(
             frequency=payload.call_frequency
         )
 
-        # Step 3: Check Graph Topology
+        # Step 3: Graph Topology Check
         is_novel_edge, _ = await GraphIntelligenceService.evaluate_graph_edge(
             db, payload.source_service_id, payload.dest_service_id
         )
@@ -73,7 +75,7 @@ async def ingest_request_event(
             decision = DecisionEnum.ALLOW
             reason = "ALLOW: Request within baseline thresholds"
 
-    # Step 5: Continuous Trust Score Update
+    # Step 5: Fast Trust Score Update
     is_blocked = (decision == DecisionEnum.BLOCK)
     is_anomaly = (decision == DecisionEnum.FLAG)
     trust_score = await GraphIntelligenceService.update_trust_score(
@@ -82,7 +84,7 @@ async def ingest_request_event(
 
     latency_ms = round((time.time() - start_time) * 1000, 2)
 
-    # Step 6: Create Request Event
+    # Step 6: Log Request Event
     event = RequestEvent(
         event_id=uuid.uuid4(),
         timestamp=datetime.utcnow(),
@@ -98,9 +100,8 @@ async def ingest_request_event(
         latency_ms=latency_ms
     )
     db.add(event)
-    await db.flush()
 
-    # Step 7: Auto-open Incident if Blocked or Flagged
+    # Auto-open Incident if Blocked/Flagged
     if decision in [DecisionEnum.BLOCK, DecisionEnum.FLAG]:
         incident = Incident(
             incident_id=uuid.uuid4(),
@@ -122,7 +123,6 @@ async def query_events(
     limit: int = Query(default=50, le=200),
     db: AsyncSession = Depends(get_db)
 ):
-    """Query request event audit trail."""
     query = select(RequestEvent)
     if service_id:
         query = query.where(
@@ -140,7 +140,6 @@ async def list_incidents(
     status_filter: Optional[IncidentStatus] = Query(default=IncidentStatus.OPEN, alias="status"),
     db: AsyncSession = Depends(get_db)
 ):
-    """List incidents by status."""
     query = select(Incident)
     if status_filter:
         query = query.where(Incident.status == status_filter)
@@ -153,7 +152,6 @@ async def take_incident_action(
     payload: IncidentActionPayload,
     db: AsyncSession = Depends(get_db)
 ):
-    """Take action on an incident (quarantine | approve | dismiss_false_positive)."""
     result = await db.execute(select(Incident).where(Incident.incident_id == incident_id))
     incident = result.scalar_one_or_none()
     if not incident:
@@ -180,7 +178,6 @@ async def take_incident_action(
 
 @router.get("/mesh/call-graph")
 async def get_mesh_call_graph(db: AsyncSession = Depends(get_db)):
-    """Returns learned service-to-service call graph for dashboard topology view."""
     edges = await GraphIntelligenceService.get_call_graph(db)
     return {
         "edges": [

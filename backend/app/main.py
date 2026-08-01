@@ -12,6 +12,7 @@ from app.core.database import engine, Base
 from app.features.cert_evaluator.router import router as cert_evaluator_router
 from app.features.policy_engine.router import router as policy_router
 from app.features.anomaly_detector.router import router as anomaly_router
+from app.features.metrics.router import router as metrics_router
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -55,6 +56,7 @@ async def global_exception_handler(request: Request, exc: Exception):
 app.include_router(cert_evaluator_router, prefix=settings.API_V1_STR)
 app.include_router(policy_router, prefix=settings.API_V1_STR)
 app.include_router(anomaly_router, prefix=settings.API_V1_STR)
+app.include_router(metrics_router, prefix=settings.API_V1_STR)
 
 # Mount Static Files Directory
 static_dir = os.path.join(os.path.dirname(__file__), "static")
