@@ -21,63 +21,46 @@ interface BadgeProps {
 }
 
 const VARIANT_STYLES: Record<BadgeVariant, string> = {
-  // Trust states (Dashboard & SOC focus)
-  trusted:     'bg-[#059669]/15 text-emerald-400 border-[#059669]/40 dark:bg-[#059669]/20 dark:text-emerald-400 dark:border-[#059669]/40',
-  flagged:     'bg-[#D97706]/15 text-amber-400 border-[#D97706]/40 dark:bg-[#D97706]/20 dark:text-amber-400 dark:border-[#D97706]/40',
-  blocked:     'bg-[#C41E3A]/15 text-red-400 border-[#C41E3A]/40 dark:bg-[#C41E3A]/20 dark:text-red-400 dark:border-[#C41E3A]/40',
-  quarantined: 'bg-[#7C3AED]/15 text-purple-400 border-[#7C3AED]/40 dark:bg-[#7C3AED]/20 dark:text-purple-400 dark:border-[#7C3AED]/40',
+  // Trust states
+  trusted:     'bg-[#F0FDF4] text-[#16A34A] border-[#16A34A] dark:bg-emerald-950/40 dark:text-emerald-400 dark:border-emerald-500',
+  flagged:     'bg-[#FEFCE8] text-[#CA8A04] border-[#CA8A04] dark:bg-amber-950/40 dark:text-amber-400 dark:border-amber-500',
+  blocked:     'bg-[#FEF2F2] text-[#EF4444] border-[#EF4444] dark:bg-red-950/40 dark:text-red-400 dark:border-red-500',
+  quarantined: 'bg-[#F3E8FF] text-[#7C3AED] border-[#7C3AED] dark:bg-purple-950/40 dark:text-purple-400 dark:border-purple-500',
 
   // Verdicts (CAPS decisions)
-  ALLOW:   'bg-[#059669]/15 text-emerald-400 border-[#059669]/40 dark:bg-[#059669]/20 dark:text-emerald-400 dark:border-[#059669]/40',
-  FLAGGED: 'bg-[#D97706]/15 text-amber-400 border-[#D97706]/40 dark:bg-[#D97706]/20 dark:text-amber-400 dark:border-[#D97706]/40',
-  BLOCK:   'bg-[#C41E3A]/15 text-red-400 border-[#C41E3A]/40 dark:bg-[#C41E3A]/20 dark:text-red-400 dark:border-[#C41E3A]/40',
+  ALLOW:   'bg-[#F0FDF4] text-[#16A34A] border-[#16A34A] dark:bg-emerald-950/40 dark:text-emerald-400 dark:border-emerald-500',
+  FLAGGED: 'bg-[#FEFCE8] text-[#CA8A04] border-[#CA8A04] dark:bg-amber-950/40 dark:text-amber-400 dark:border-amber-500',
+  BLOCK:   'bg-[#FEF2F2] text-[#EF4444] border-[#EF4444] dark:bg-red-950/40 dark:text-red-400 dark:border-red-500',
 
   // Severity
-  low:      'bg-blue-900/30 text-blue-400 border-blue-700/40',
-  medium:   'bg-amber-900/30 text-amber-400 border-amber-700/40',
-  high:     'bg-orange-900/30 text-orange-400 border-orange-700/40',
-  critical: 'bg-red-900/30 text-red-400 border-red-700/40',
+  low:      'bg-blue-50 text-blue-800 border-blue-600 dark:bg-blue-950/40 dark:text-blue-400 dark:border-blue-500',
+  medium:   'bg-amber-50 text-amber-800 border-amber-600 dark:bg-amber-950/40 dark:text-amber-400 dark:border-amber-500',
+  high:     'bg-orange-50 text-orange-800 border-orange-600 dark:bg-orange-950/40 dark:text-orange-400 dark:border-orange-500',
+  critical: 'bg-red-50 text-red-900 border-red-600 dark:bg-red-950/40 dark:text-red-400 dark:border-red-500',
 
   // Signature status
-  valid:    'bg-emerald-900/30 text-emerald-400 border-emerald-700/40',
-  unsigned: 'bg-gray-800 text-gray-400 border-gray-700',
-  tampered: 'bg-red-900/30 text-red-400 border-red-700/40',
-  expired:  'bg-amber-900/30 text-amber-400 border-amber-700/40',
+  valid:    'bg-emerald-50 text-emerald-800 border-emerald-600 dark:bg-emerald-950/40 dark:text-emerald-400 dark:border-emerald-500',
+  unsigned: 'bg-gray-100 text-gray-800 border-gray-600 dark:bg-gray-800 dark:text-gray-300 dark:border-gray-600',
+  tampered: 'bg-red-50 text-red-900 border-red-600 dark:bg-red-950/40 dark:text-red-400 dark:border-red-500',
+  expired:  'bg-amber-50 text-amber-800 border-amber-600 dark:bg-amber-950/40 dark:text-amber-400 dark:border-amber-500',
 
   // Utility / Connection status
-  live:    'bg-emerald-950/40 text-emerald-400 border-emerald-800/40',
-  mock:    'bg-blue-950/40 text-blue-400 border-blue-800/40',
-  neutral: 'bg-gray-800 text-gray-400 border-gray-700',
-};
-
-const PULSE_COLORS: Record<string, string> = {
-  trusted:     'bg-emerald-400',
-  ALLOW:       'bg-emerald-400',
-  live:        'bg-emerald-400',
-  valid:       'bg-emerald-400',
-  flagged:     'bg-amber-400',
-  FLAGGED:     'bg-amber-400',
-  medium:      'bg-amber-400',
-  blocked:     'bg-red-400',
-  BLOCK:       'bg-red-400',
-  critical:    'bg-red-400',
-  tampered:    'bg-red-400',
-  quarantined: 'bg-purple-400',
+  live:    'bg-[#F0FDF4] text-[#16A34A] border-[#16A34A] dark:bg-emerald-950/40 dark:text-emerald-400 dark:border-emerald-500',
+  mock:    'bg-blue-50 text-blue-800 border-blue-600 dark:bg-blue-950/40 dark:text-blue-400 dark:border-blue-500',
+  neutral: 'bg-gray-100 text-gray-800 border-gray-600 dark:bg-gray-800 dark:text-gray-300 dark:border-gray-600',
 };
 
 export function Badge({ variant, children, className, pulse }: BadgeProps) {
-  const pulseColor = PULSE_COLORS[variant] ?? 'bg-gray-400';
-
   return (
     <span
       className={clsx(
-        'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold tracking-wide uppercase border shrink-0',
+        'inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-extrabold tracking-wider uppercase border-2 rounded-none shrink-0 font-body',
         VARIANT_STYLES[variant] ?? VARIANT_STYLES.neutral,
         className,
       )}
     >
       {pulse && (
-        <span className={clsx('w-1.5 h-1.5 rounded-full animate-live-blink shrink-0', pulseColor)} />
+        <span className="w-1.5 h-1.5 bg-current animate-live-blink shrink-0" />
       )}
       {children}
     </span>

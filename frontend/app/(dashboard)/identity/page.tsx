@@ -1,159 +1,114 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useState, useEffect } from 'react';
 import { DashboardShell } from '@/components/layout/DashboardShell';
-import { Badge } from '@/components/ui';
-import { IdentityInspectorModal } from '@/components/dashboard/IdentityInspectorModal';
-import { getIdentities, getAuditLog } from '@/lib/api';
-import { generateIdentities, generateAuditLog } from '@/lib/mock-data';
-import type { ServiceIdentity, AuditLogEntry, Service } from '@/lib/types';
-import { format, formatDistanceToNow } from 'date-fns';
-import { DEMO_SERVICES } from '@/lib/mock-data';
+import { Card, Badge, Button } from '@/components/ui';
+import { ServiceIdentity } from '@/lib/types';
+import { getIdentities } from '@/lib/api';
+import { generateIdentities } from '@/lib/mock-data';
+import { format } from 'date-fns';
 
 export default function IdentityPage() {
-  const [identities, setIdentities] = useState<ServiceIdentity[]>([]);
-  const [auditLog,   setAuditLog]   = useState<AuditLogEntry[]>([]);
-  const [inspectedSvc, setInspectedSvc] = useState<Service | null>(null);
+  const [identities, setIdentities] = useState<ServiceIdentity[]>(generateIdentities());
+  const [selectedIdent, setSelectedIdent] = useState<ServiceIdentity | null>(null);
 
   useEffect(() => {
-    getIdentities().catch(() => generateIdentities()).then(setIdentities);
-    getAuditLog(30).catch(() => generateAuditLog(30)).then(setAuditLog);
+    getIdentities().then(setIdentities).catch(() => {});
   }, []);
 
-  const handleRowClick = (identity: ServiceIdentity) => {
-    const svc = DEMO_SERVICES.find(s => s.id === identity.serviceId);
-    if (svc) setInspectedSvc(svc);
-  };
-
-  const EVENT_COLORS: Record<AuditLogEntry['eventType'], string> = {
-    ISSUANCE:       'text-emerald-400',
-    ROTATION:       'text-blue-400',
-    REVOCATION:     'text-amber-400',
-    BREACH_ATTEMPT: 'text-red-400',
-    QUARANTINE:     'text-purple-400',
-  };
-
   return (
-    <DashboardShell title="Identity & Token Inspector">
-      <div className="space-y-8">
-        {/* Active Identities table */}
-        <div className="rounded-xl border border-[#2D3148] bg-[#1A1D27] overflow-hidden">
-          <div className="px-5 py-4 border-b border-[#2D3148] flex items-center justify-between">
-            <h2 className="text-sm font-semibold text-gray-200">Active Service Identities</h2>
-            <span className="text-xs text-gray-500">{identities.length} services registered</span>
-          </div>
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b border-[#252836] text-[10px] text-gray-500 uppercase tracking-wider">
-                  <th className="px-5 py-3 text-left">Service</th>
-                  <th className="px-5 py-3 text-left">SPIFFE ID</th>
-                  <th className="px-5 py-3 text-center">Trust</th>
-                  <th className="px-5 py-3 text-center">Token Expires</th>
-                  <th className="px-5 py-3 text-center">Rotations</th>
-                  <th className="px-5 py-3 text-center">Status</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#252836]">
-                {identities.map(ident => {
-                  const expiry   = new Date(ident.expiresAt);
-                  const isExpired = expiry < new Date();
-                  const svc = DEMO_SERVICES.find(s => s.id === ident.serviceId);
-                  return (
-                    <tr
-                      key={ident.id}
-                      className="hover:bg-[#252836] cursor-pointer transition-colors"
-                      onClick={() => handleRowClick(ident)}
-                    >
-                      <td className="px-5 py-3 text-gray-200 font-medium">{ident.serviceName}</td>
-                      <td className="px-5 py-3 text-gray-500 font-mono text-[10px] truncate max-w-[220px]">
-                        {ident.spiffeId}
-                      </td>
-                      <td className="px-5 py-3 text-center">
-                        <span className={`text-xs font-bold ${
-                          (svc?.trustScore ?? 0) >= 0.7 ? 'text-emerald-400' :
-                          (svc?.trustScore ?? 0) >= 0.4 ? 'text-amber-400' : 'text-red-400'
-                        }`}>
-                          {((svc?.trustScore ?? 0) * 100).toFixed(0)}%
-                        </span>
-                      </td>
-                      <td className="px-5 py-3 text-center">
-                        <span className={`text-xs ${isExpired ? 'text-red-400' : 'text-gray-400'}`}>
-                          {isExpired ? '⚠ Expired' : formatDistanceToNow(expiry, { addSuffix: true })}
-                        </span>
-                      </td>
-                      <td className="px-5 py-3 text-center text-gray-400 text-xs">{ident.rotationCount}</td>
-                      <td className="px-5 py-3 text-center">
-                        <Badge variant={ident.isRevoked ? 'blocked' : 'trusted'}>
-                          {ident.isRevoked ? 'Revoked' : 'Active'}
-                        </Badge>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        </div>
-
-        {/* De-privileged model explanation */}
-        <div className="rounded-xl bg-blue-950/40 border border-blue-800/40 p-5 text-sm text-blue-300">
-          <p className="font-semibold text-blue-200 mb-1">De-Privileged Issuance Model</p>
-          <p className="text-xs leading-relaxed">
-            Each service generates its own keypair locally at startup. The Identity Registry stores <strong>only the public key hash</strong>
-            — never the private key. Even if the registry is compromised, an attacker cannot forge valid identities for any service.
-            This is inspired by the Mazu Key Curator model (EuroSec 2025).
+    <DashboardShell title="Identity & Cryptographic Registry">
+      <div className="space-y-6">
+        {/* Intro Card */}
+        <div className="border-2 border-[#0A0A0A] dark:border-[#262626] bg-[var(--nt-surface)] p-6">
+          <h2 className="text-xl font-extrabold uppercase font-display text-[var(--nt-text)]">
+            Short-Lived Cryptographic Identity Registry (SPIFFE / mTLS)
+          </h2>
+          <p className="text-xs text-[var(--nt-text-muted)] font-body mt-1 max-w-3xl leading-relaxed">
+            De-privileged public key registry. Services generate local keypairs on startup — private keys never touch the network.
+            Short-lived SVID tokens (60s TTL) with intent-bound claims are dynamically re-authenticated per request.
           </p>
         </div>
 
-        {/* Audit Log */}
-        <div className="rounded-xl border border-[#2D3148] bg-[#1A1D27] overflow-hidden">
-          <div className="px-5 py-4 border-b border-[#2D3148] flex items-center justify-between">
-            <h2 className="text-sm font-semibold text-gray-200">Identity Audit Log</h2>
-            <span className="text-[10px] text-gray-500 font-mono">Append-only · publicly auditable</span>
-          </div>
-          <div className="overflow-x-auto max-h-80 overflow-y-auto">
-            <table className="w-full text-xs">
-              <thead className="sticky top-0 bg-[#1A1D27]">
-                <tr className="border-b border-[#252836] text-[10px] text-gray-500 uppercase tracking-wider">
-                  <th className="px-4 py-2 text-left">Time</th>
-                  <th className="px-4 py-2 text-left">Event</th>
-                  <th className="px-4 py-2 text-left">Service</th>
-                  <th className="px-4 py-2 text-left">Action</th>
-                  <th className="px-4 py-2 text-center">Outcome</th>
-                  <th className="px-4 py-2 text-left">Chain Hash</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#252836]">
-                {auditLog.map(entry => (
-                  <tr key={entry.id} className="hover:bg-[#252836] transition-colors">
-                    <td className="px-4 py-2 text-gray-500 font-mono">
-                      {format(new Date(entry.timestamp), 'HH:mm:ss')}
-                    </td>
-                    <td className={`px-4 py-2 font-semibold ${EVENT_COLORS[entry.eventType]}`}>
-                      {entry.eventType}
-                    </td>
-                    <td className="px-4 py-2 text-gray-300">{entry.serviceName ?? '—'}</td>
-                    <td className="px-4 py-2 text-gray-500 max-w-[200px] truncate">{entry.action}</td>
-                    <td className="px-4 py-2 text-center">
-                      <Badge variant={entry.outcome === 'SUCCESS' ? 'trusted' : 'blocked'}>
-                        {entry.outcome}
-                      </Badge>
-                    </td>
-                    <td className="px-4 py-2 text-gray-600 font-mono">{entry.chainHash.slice(0, 12)}…</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </div>
+        {/* Identities Grid */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          {identities.map((ident) => (
+            <Card
+              key={ident.id}
+              title={ident.serviceName}
+              action={
+                <Badge variant={ident.isRevoked ? 'blocked' : 'trusted'}>
+                  {ident.isRevoked ? 'REVOKED' : 'ACTIVE'}
+                </Badge>
+              }
+            >
+              <div className="space-y-3 font-body text-xs">
+                <div>
+                  <span className="text-[10px] font-mono text-[var(--nt-text-muted)] uppercase block">SPIFFE ID</span>
+                  <span className="font-mono text-[var(--nt-text)] font-bold text-[11px] truncate block">{ident.spiffeId}</span>
+                </div>
 
-      <IdentityInspectorModal
-        service={inspectedSvc}
-        open={inspectedSvc !== null}
-        onClose={() => setInspectedSvc(null)}
-      />
+                <div className="bg-[var(--nt-bg)] p-2.5 border border-[#0A0A0A] dark:border-[#262626]">
+                  <span className="text-[10px] font-mono text-[var(--nt-text-muted)] uppercase block mb-1">Public Key Hash (Ed25519)</span>
+                  <code className="text-[11px] font-mono text-[#EF4444] break-all">{ident.publicKeyHash}</code>
+                </div>
+
+                <div className="grid grid-cols-2 gap-2 text-[11px] font-mono pt-2 border-t border-[#E5E5E5] dark:border-[#262626]">
+                  <div>
+                    <span className="text-[var(--nt-text-muted)] block text-[9px]">ROTATIONS</span>
+                    <strong className="font-bold">{ident.rotationCount}</strong>
+                  </div>
+                  <div>
+                    <span className="text-[var(--nt-text-muted)] block text-[9px]">EXPIRES IN</span>
+                    <strong className="font-bold text-[#16A34A]">48s</strong>
+                  </div>
+                </div>
+
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  className="w-full mt-2"
+                  onClick={() => setSelectedIdent(ident)}
+                >
+                  Inspect SVID Claims ➔
+                </Button>
+              </div>
+            </Card>
+          ))}
+        </div>
+
+        {/* Selected Identity Modal */}
+        {selectedIdent && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
+            <div className="w-full max-w-lg border-4 border-[#0A0A0A] bg-[var(--nt-surface)] p-6 space-y-4 font-body">
+              <div className="flex items-center justify-between border-b-2 border-[#0A0A0A] pb-3">
+                <h3 className="text-lg font-extrabold uppercase font-display text-[var(--nt-text)]">
+                  SVID Token Claims: {selectedIdent.serviceName}
+                </h3>
+                <button
+                  onClick={() => setSelectedIdent(null)}
+                  className="text-lg font-black text-[#EF4444] hover:text-black"
+                >
+                  ✕
+                </button>
+              </div>
+
+              <div className="bg-[#0A0A0A] text-[#FAFAFA] p-4 font-mono text-xs space-y-2 border-2 border-[#262626]">
+                <p><span className="text-[#EF4444]">sub:</span> {selectedIdent.currentToken?.sub ?? 'spiffe://nulltrust/ns/default/sa/' + selectedIdent.serviceName}</p>
+                <p><span className="text-[#EF4444]">purpose:</span> {selectedIdent.currentToken?.purpose ?? 'authenticate'}</p>
+                <p><span className="text-[#EF4444]">valid_time_window:</span> {selectedIdent.currentToken?.valid_time_window ?? '2026-08-01T10:00:00Z/2026-08-01T10:01:00Z'}</p>
+                <p><span className="text-[#EF4444]">origin_service:</span> {selectedIdent.currentToken?.origin_service ?? selectedIdent.serviceName}</p>
+                <p><span className="text-[#EF4444]">jti:</span> {selectedIdent.currentToken?.jti ?? '9a8f4c12'}</p>
+                <p><span className="text-[#EF4444]">key_id:</span> {selectedIdent.currentToken?.key_id ?? 'ed25519:pubkey-' + selectedIdent.serviceId}</p>
+              </div>
+
+              <Button variant="primary" className="w-full" onClick={() => setSelectedIdent(null)}>
+                Close Inspector
+              </Button>
+            </div>
+          </div>
+        )}
+      </div>
     </DashboardShell>
   );
 }

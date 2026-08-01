@@ -12,35 +12,35 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 const VARIANT_STYLES: Record<ButtonVariant, string> = {
-  // Brand red primary (Dashboard & key CTAs)
+  // VoiceBox Primary: Stark black, hover aggressive red (#EF4444)
   primary:
-    'bg-[#C41E3A] text-white hover:bg-[#9F1239] border-transparent shadow-sm focus-visible:ring-[#C41E3A]',
+    'bg-[#0A0A0A] text-[#FAFAFA] border-2 border-[#0A0A0A] hover:bg-[#EF4444] hover:border-[#EF4444] active:bg-[#DC2626]',
 
-  // Mercury dark primary (Landing page secondary CTAs)
+  // VoiceBox Landing Primary: Same stark black with red hover
   'landing-primary':
-    'bg-[#111827] text-white hover:bg-[#1F2937] border-transparent shadow-sm focus-visible:ring-[#111827]',
+    'bg-[#0A0A0A] text-[#FAFAFA] border-2 border-[#0A0A0A] hover:bg-[#EF4444] hover:border-[#EF4444] active:bg-[#DC2626]',
 
-  // Secondary surface button
+  // VoiceBox Secondary: Transparent background, black border & text, hover fill black
   secondary:
-    'bg-white text-[#111827] hover:bg-gray-50 border-[#E5E7EB] dark:bg-[#252836] dark:text-gray-200 dark:hover:bg-[#2D3148] dark:border-[#2D3148] shadow-sm',
+    'bg-transparent text-[#0A0A0A] dark:text-[#FAFAFA] border-2 border-[#0A0A0A] dark:border-[#FAFAFA] hover:bg-[#0A0A0A] hover:text-[#FAFAFA] dark:hover:bg-[#FAFAFA] dark:hover:text-[#0A0A0A]',
 
-  // Danger destructive action
+  // VoiceBox Destructive / Danger: Aggressive Red background
   danger:
-    'bg-[#991B1B] text-white hover:bg-[#7F1D1D] border-[#C41E3A]/40 shadow-sm focus-visible:ring-[#C41E3A]',
+    'bg-[#EF4444] text-[#FAFAFA] border-2 border-[#EF4444] hover:bg-[#DC2626] hover:border-[#DC2626] active:bg-[#B91C1C]',
 
-  // Ghost text-only button
+  // VoiceBox Ghost: Text only with red hover
   ghost:
-    'bg-transparent text-gray-400 hover:text-white hover:bg-white/5 border-transparent',
+    'bg-transparent text-[#0A0A0A] dark:text-[#FAFAFA] border-2 border-transparent hover:text-[#EF4444]',
 
-  // Outline button
+  // VoiceBox Outline: Red outline button
   outline:
-    'bg-transparent text-[#C41E3A] hover:bg-[#C41E3A]/10 border-[#C41E3A]/40 hover:border-[#C41E3A]',
+    'bg-transparent text-[#EF4444] border-2 border-[#EF4444] hover:bg-[#EF4444] hover:text-[#FAFAFA]',
 };
 
 const SIZE_STYLES: Record<ButtonSize, string> = {
-  sm: 'h-8 px-3 text-xs gap-1.5 rounded-lg',
-  md: 'h-10 px-4 text-sm gap-2 rounded-xl',
-  lg: 'h-12 px-6 text-base gap-2.5 rounded-xl font-semibold',
+  sm: 'h-8 px-3 text-xs gap-1.5 font-bold tracking-[0.06em] uppercase',
+  md: 'h-10 px-5 text-sm gap-2 font-bold tracking-[0.06em] uppercase',
+  lg: 'h-12 px-7 text-base gap-2.5 font-extrabold tracking-[0.06em] uppercase',
 };
 
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
@@ -50,9 +50,9 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
         ref={ref}
         disabled={disabled || loading}
         className={clsx(
-          'inline-flex items-center justify-center font-medium border shrink-0',
-          'transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2',
-          'disabled:opacity-50 disabled:cursor-not-allowed',
+          'inline-flex items-center justify-center rounded-none font-body border-2 shrink-0',
+          'transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[#0A0A0A]',
+          'disabled:opacity-35 disabled:cursor-not-allowed',
           VARIANT_STYLES[variant],
           SIZE_STYLES[size],
           className,
@@ -60,7 +60,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
         {...props}
       >
         {loading ? (
-          <span className="w-4 h-4 rounded-full border-2 border-current border-t-transparent animate-spin" />
+          <span className="w-4 h-4 border-2 border-current border-t-transparent animate-spin" />
         ) : icon}
         {children}
       </button>

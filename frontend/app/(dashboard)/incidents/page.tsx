@@ -1,108 +1,104 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useState, useEffect } from 'react';
 import { DashboardShell } from '@/components/layout/DashboardShell';
-import { Timeline, Badge, Button } from '@/components/ui';
-import { getIncidents, exportAsCSV, exportAsJSON } from '@/lib/api';
-import { generateIncidents } from '@/lib/mock-data';
-import type { Incident, Verdict, IncidentSeverity } from '@/lib/types';
+import { Timeline, Card, Badge, Button } from '@/components/ui';
+import { TrafficGraph } from '@/components/dashboard/TrafficGraph';
+import { Incident, TrafficGraphData } from '@/lib/types';
+import { getIncidents, getTrafficGraph } from '@/lib/api';
+import { generateIncidents, generateGraphData } from '@/lib/mock-data';
 import { useWebSocket } from '@/lib/ws';
 
 export default function IncidentsPage() {
+  const [incidents, setIncidents] = useState<Incident[]>(generateIncidents(15));
+  const [graphData, setGraphData] = useState<TrafficGraphData>(generateGraphData());
+  const [selectedIncident, setSelectedIncident] = useState<Incident | null>(null);
+
   const { subscribe } = useWebSocket();
-  const [incidents, setIncidents] = useState<Incident[]>([]);
-  const [filterVerdict,   setFilterVerdict]   = useState<Verdict | 'ALL'>('ALL');
-  const [filterSeverity,  setFilterSeverity]  = useState<IncidentSeverity | 'ALL'>('ALL');
-  const [search, setSearch] = useState('');
-  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    getIncidents(100)
-      .catch(() => generateIncidents(50))
-      .then(data => { setIncidents(data); setLoading(false); });
+    getIncidents().then(setIncidents).catch(() => {});
+    getTrafficGraph().then(setGraphData).catch(() => {});
   }, []);
 
   useEffect(() => {
-    return subscribe(ev => {
-      if (ev.type === 'INCIDENT') setIncidents(p => [ev.payload, ...p].slice(0, 200));
+    return subscribe((event) => {
+      if (event.type === 'INCIDENT') {
+        const inc = event.payload as Incident;
+        setIncidents((prev) => [inc, ...prev]);
+      }
     });
   }, [subscribe]);
 
-  const filtered = incidents.filter(inc => {
-    if (filterVerdict  !== 'ALL' && inc.verdict   !== filterVerdict)  return false;
-    if (filterSeverity !== 'ALL' && inc.severity  !== filterSeverity) return false;
-    if (search && !inc.reason.toLowerCase().includes(search.toLowerCase()) &&
-        !inc.sourceService.toLowerCase().includes(search.toLowerCase()) &&
-        !inc.targetService.toLowerCase().includes(search.toLowerCase())) return false;
-    return true;
-  });
+  const activeIncident = selectedIncident ?? incidents[0];
 
   return (
-    <DashboardShell title="Incident Timeline">
-      <div className="flex flex-col gap-6">
-        {/* Controls */}
-        <div className="flex flex-wrap items-center gap-3">
-          {/* Search */}
-          <div className="relative flex-1 min-w-[200px]">
-            <svg className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-            </svg>
-            <input
-              type="text"
-              placeholder="Search by service or reason…"
-              value={search}
-              onChange={e => setSearch(e.target.value)}
-              className="w-full pl-9 pr-4 py-2 rounded-lg border border-[#2D3148] bg-[#1A1D27] text-gray-200 text-sm placeholder-gray-600 focus:outline-none focus:border-[#C41E3A] transition-colors"
-            />
-          </div>
+    <DashboardShell title="Incidents & Attack Replay">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        {/* Left Column (7 cols): Cinematic Attack Path Visualizer */}
+        <div className="lg:col-span-7 space-y-6">
+          <TrafficGraph
+            data={graphData}
+            replayIncident={activeIncident}
+          />
 
-          {/* Verdict filter */}
-          <div className="flex gap-1.5">
-            {(['ALL', 'ALLOW', 'FLAGGED', 'BLOCK'] as const).map(v => (
-              <button key={v} onClick={() => setFilterVerdict(v)}
-                className={`px-3 py-2 rounded-lg text-xs font-semibold border transition-colors ${
-                  filterVerdict === v
-                    ? 'bg-[#C41E3A] text-white border-[#C41E3A]'
-                    : 'bg-[#1A1D27] text-gray-400 border-[#2D3148] hover:text-gray-200'
-                }`}
-              >{v}</button>
-            ))}
-          </div>
+          {activeIncident && (
+            <Card
+              title={`Incident Replay: ${activeIncident.id}`}
+              featured={activeIncident.verdict === 'BLOCK'}
+            >
+              <div className="space-y-3 font-body">
+                <div className="flex items-center gap-2">
+                  <Badge variant={activeIncident.verdict}>{activeIncident.verdict}</Badge>
+                  <Badge variant={activeIncident.severity}>{activeIncident.severity.toUpperCase()}</Badge>
+                  {activeIncident.isGraphViolation && (
+                    <Badge variant="neutral">LATERAL MOVEMENT</Badge>
+                  )}
+                </div>
 
-          {/* Export buttons */}
-          <Button variant="ghost" size="sm" onClick={() => exportAsCSV(filtered as unknown as Record<string, unknown>[], 'nulltrust-incidents')}>
-            Export CSV
-          </Button>
-          <Button variant="ghost" size="sm" onClick={() => exportAsJSON(filtered, 'nulltrust-incidents')}>
-            Export JSON
-          </Button>
+                <p className="text-base font-extrabold text-[var(--nt-text)]">
+                  {activeIncident.sourceService} <span className="text-[#EF4444]">➔</span> {activeIncident.targetService}
+                </p>
+
+                <div className="bg-[var(--nt-bg)] p-3 border-2 border-[#0A0A0A] dark:border-[#262626]">
+                  <p className="text-xs font-mono text-[var(--nt-text-muted)]">{activeIncident.reason}</p>
+                </div>
+
+                <div className="grid grid-cols-3 gap-3 text-xs font-mono pt-2 border-t border-[#E5E5E5] dark:border-[#262626]">
+                  <div>
+                    <span className="text-[var(--nt-text-muted)] block text-[10px]">ANOMALY SCORE</span>
+                    <strong className="text-sm font-bold">{(activeIncident.anomalyScore * 100).toFixed(0)}%</strong>
+                  </div>
+                  <div>
+                    <span className="text-[var(--nt-text-muted)] block text-[10px]">PREV TRUST</span>
+                    <strong className="text-sm font-bold">{(activeIncident.trustScoreBefore * 100).toFixed(0)}%</strong>
+                  </div>
+                  <div>
+                    <span className="text-[var(--nt-text-muted)] block text-[10px]">POST TRUST</span>
+                    <strong className="text-sm font-bold text-[#EF4444]">{(activeIncident.trustScoreAfter * 100).toFixed(0)}%</strong>
+                  </div>
+                </div>
+              </div>
+            </Card>
+          )}
         </div>
 
-        {/* Stats row */}
-        <div className="grid grid-cols-4 gap-4">
-          {[
-            { label: 'Total',   count: incidents.length,                          color: 'text-gray-300' },
-            { label: 'Blocked', count: incidents.filter(i => i.verdict === 'BLOCK').length,   color: 'text-red-400' },
-            { label: 'Flagged', count: incidents.filter(i => i.verdict === 'FLAGGED').length, color: 'text-amber-400' },
-            { label: 'Graph Violations', count: incidents.filter(i => i.isGraphViolation).length, color: 'text-purple-400' },
-          ].map(({ label, count, color }) => (
-            <div key={label} className="rounded-xl bg-[#1A1D27] border border-[#2D3148] p-4 text-center">
-              <p className={`text-2xl font-black ${color}`}>{count}</p>
-              <p className="text-xs text-gray-500 mt-1">{label}</p>
-            </div>
-          ))}
-        </div>
-
-        {/* Timeline */}
-        {loading ? (
-          <div className="flex justify-center py-16">
-            <span className="w-8 h-8 rounded-full border-2 border-[#2D3148] border-t-[#C41E3A] animate-spin" />
+        {/* Right Column (5 cols): Incident Timeline Feed */}
+        <div className="lg:col-span-5 space-y-4">
+          <div className="flex items-center justify-between">
+            <h2 className="text-xs font-extrabold uppercase tracking-wider font-display text-[var(--nt-text)]">
+              Real-Time Incident Stream
+            </h2>
+            <span className="text-[10px] font-mono text-[#EF4444] font-bold">
+              CLICK ENTRY TO REPLAY
+            </span>
           </div>
-        ) : filtered.length === 0 ? (
-          <div className="text-center py-16 text-gray-500">No incidents match your filters.</div>
-        ) : (
-          <Timeline incidents={filtered} className="max-w-2xl" />
-        )}
+
+          <Timeline
+            incidents={incidents}
+            onIncidentClick={(inc) => setSelectedIncident(inc)}
+          />
+        </div>
       </div>
     </DashboardShell>
   );

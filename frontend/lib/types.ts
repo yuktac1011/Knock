@@ -33,6 +33,7 @@ export interface TrafficNode {
   name: string;
   trustState: TrustState;
   trustScore: number;
+  isQuarantined?: boolean;
   x?: number;
   y?: number;
 }
@@ -98,6 +99,7 @@ export interface TokenClaims {
   iat: number;
   exp: number;
   jti: string;               // unique token ID for replay prevention
+  key_id?: string;
 }
 
 export interface ServiceIdentity {
@@ -198,7 +200,9 @@ export type AttackType =
   | 'payload_anomaly'
   | 'time_context'
   | 'force_reauth'
-  | 'full_demo';
+  | 'full_demo'
+  | 'token_replay'
+  | 'tampered_policy';
 
 export interface AttackResult {
   attackType: AttackType;
@@ -208,4 +212,12 @@ export interface AttackResult {
   incidents: Incident[];
   decisions: DecisionEvent[];
   success: boolean;
+  verdict?: Verdict;
+  latencyMs?: number;
+  reason?: string;
+  trustScoreBefore?: number;
+  trustScoreAfter?: number;
+  isQuarantined?: boolean;
+  mitreId?: string;
+  details?: string;
 }

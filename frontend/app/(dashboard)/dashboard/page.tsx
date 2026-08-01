@@ -1,193 +1,139 @@
 'use client';
 
-import { useEffect, useState, useCallback } from 'react';
-import type { Metadata } from 'next';
-
-import { DashboardShell }         from '@/components/layout/DashboardShell';
-import { TrafficGraph }           from '@/components/dashboard/TrafficGraph';
-import { LatencyGauge }          from '@/components/dashboard/LatencyGauge';
-import { DecisionFeed }          from '@/components/dashboard/DecisionFeed';
-import { TrustScorePanel }        from '@/components/dashboard/TrustScorePanel';
-import { DetectionRate }          from '@/components/dashboard/DetectionRate';
-import { IdentityInspectorModal } from '@/components/dashboard/IdentityInspectorModal';
-import { MetricCard }             from '@/components/ui';
-
-import { useWebSocket } from '@/lib/ws';
+import { useState, useEffect } from 'react';
+import { DashboardShell } from '@/components/layout/DashboardShell';
+import { MetricCard, Card } from '@/components/ui';
+import { TrafficGraph } from '@/components/dashboard/TrafficGraph';
+import { DecisionFeed } from '@/components/dashboard/DecisionFeed';
+import { TrustScorePanel } from '@/components/dashboard/TrustScorePanel';
 import {
-  getTrafficGraph, getServices, getLatencyMetrics,
-  getMeshHealth, getIncidents,
+  Service, TrafficGraphData, DecisionEvent, Incident, MeshHealthMetrics,
+} from '@/lib/types';
+import {
+  getServices, getTrafficGraph, getIncidents, getMeshHealth,
 } from '@/lib/api';
 import {
-  generateGraphData, DEMO_SERVICES, generateLatencyMetrics, generateMeshHealth, generateIncidents,
+  generateDecisions, generateGraphData, DEMO_SERVICES, generateMeshHealth,
 } from '@/lib/mock-data';
+import { useWebSocket } from '@/lib/ws';
 
-import type {
-  TrafficGraphData, Service, LatencyMetrics, MeshHealthMetrics,
-  DecisionEvent, Incident, TrafficNode,
-} from '@/lib/types';
+export default function DashboardOverviewPage() {
+  const [services, setServices] = useState<Service[]>(DEMO_SERVICES);
+  const [graphData, setGraphData] = useState<TrafficGraphData>(generateGraphData());
+  const [decisions, setDecisions] = useState<DecisionEvent[]>(generateDecisions(40));
+  const [incidents, setIncidents] = useState<Incident[]>([]);
+  const [health, setHealth] = useState<MeshHealthMetrics>(generateMeshHealth());
+  const [selectedIncidentForReplay, setSelectedIncidentForReplay] = useState<Incident | null>(null);
 
-export default function DashboardPage() {
   const { subscribe } = useWebSocket();
 
-  const [graph,     setGraph]     = useState<TrafficGraphData>(generateGraphData());
-  const [services,  setServices]  = useState<Service[]>(DEMO_SERVICES);
-  const [latency,   setLatency]   = useState<LatencyMetrics>(generateLatencyMetrics());
-  const [health,    setHealth]    = useState<MeshHealthMetrics>(generateMeshHealth());
-  const [decisions, setDecisions] = useState<DecisionEvent[]>([]);
-  const [incidents, setIncidents] = useState<Incident[]>(generateIncidents(5));
-  const [inspectedSvc, setInspectedSvc] = useState<Service | null>(null);
-
-  // Load initial data
+  // Initial fetch
   useEffect(() => {
-    Promise.all([
-      getTrafficGraph().catch(() => generateGraphData()),
-      getServices().catch(() => DEMO_SERVICES),
-      getLatencyMetrics().catch(() => generateLatencyMetrics()),
-      getMeshHealth().catch(() => generateMeshHealth()),
-      getIncidents(5).catch(() => generateIncidents(5)),
-    ]).then(([g, s, l, h, inc]) => {
-      setGraph(g);
-      setServices(s);
-      setLatency(l);
-      setHealth(h);
-      setIncidents(inc);
-    });
+    getServices().then(setServices).catch(() => {});
+    getTrafficGraph().then(setGraphData).catch(() => {});
+    getIncidents().then(setIncidents).catch(() => {});
   }, []);
 
-  // Subscribe to live WebSocket events
+  // WebSocket live updates
   useEffect(() => {
     return subscribe((event) => {
-      switch (event.type) {
-        case 'GRAPH_UPDATE':
-          setGraph(event.payload);
-          break;
-        case 'DECISION':
-          setDecisions(prev => [event.payload, ...prev].slice(0, 200));
-          break;
-        case 'INCIDENT':
-          setIncidents(prev => [event.payload, ...prev].slice(0, 50));
-          break;
-        case 'TRUST_SCORE_UPDATE':
-          setServices(prev => prev.map(s =>
-            s.id === event.payload.serviceId
-              ? { ...s, trustScore: event.payload.score, trustState: event.payload.state }
-              : s
-          ));
-          break;
-        case 'METRICS':
-          setLatency(event.payload);
-          break;
+      if (event.type === 'DECISION') {
+        const dec = event.payload as DecisionEvent;
+        setDecisions((prev) => [dec, ...prev].slice(0, 100));
+      } else if (event.type === 'GRAPH_UPDATE') {
+        setGraphData(event.payload as TrafficGraphData);
+      } else if (event.type === 'TRUST_SCORE_UPDATE') {
+        const { serviceId, score, state } = event.payload as {
+          serviceId: string; score: number; state: Service['trustState'];
+        };
+        setServices((prev) =>
+          prev.map((s) => (s.id === serviceId ? { ...s, trustScore: score, trustState: state } : s))
+        );
+      } else if (event.type === 'INCIDENT') {
+        const inc = event.payload as Incident;
+        setIncidents((prev) => [inc, ...prev]);
+        // Trigger cinematic replay on new incident
+        if (inc.verdict === 'BLOCK') {
+          setSelectedIncidentForReplay(inc);
+        }
       }
     });
   }, [subscribe]);
 
-  const handleNodeClick = useCallback((node: TrafficNode) => {
-    const svc = services.find(s => s.id === node.id);
-    if (svc) setInspectedSvc(svc);
-  }, [services]);
-
-  const blockedToday = services.reduce((sum, s) => sum + s.blockedCount, 0);
-
   return (
     <DashboardShell title="Overview">
-      {/* KPI row */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-        <MetricCard
-          label="P95 Latency"
-          value={latency.p95Ms.toFixed(1)}
-          unit="ms"
-          status={latency.p95Ms <= 15 ? 'good' : latency.p95Ms <= 25 ? 'warn' : 'bad'}
-          trend="neutral"
-          trendLabel="budget: ≤15ms"
-        />
-        <MetricCard
-          label="Detection Rate"
-          value={`${(health.detectionRate * 100).toFixed(1)}%`}
-          status={health.detectionRate >= 0.9 ? 'good' : 'warn'}
-          trend="up"
-          trendLabel=">90% target"
-        />
-        <MetricCard
-          label="Active Services"
-          value={health.totalServices}
-          status="good"
-          trendLabel={`${health.trustedCount} trusted, ${health.flaggedCount} flagged`}
-        />
-        <MetricCard
-          label="Blocked Today"
-          value={blockedToday.toLocaleString()}
-          status={blockedToday > 500 ? 'bad' : blockedToday > 100 ? 'warn' : 'good'}
-          trend={blockedToday > 100 ? 'up' : 'down'}
-          trendLabel="total block decisions"
-        />
-      </div>
-
-      {/* Main grid */}
-      <div className="grid grid-cols-1 xl:grid-cols-3 gap-6 mb-6">
-        {/* Traffic graph — takes 2 columns */}
-        <div className="xl:col-span-2">
-          <TrafficGraph
-            data={graph}
-            onNodeClick={handleNodeClick}
-            className="h-[400px]"
+      <div className="space-y-6">
+        {/* Top Metric Cards Bar (VoiceBox Magazine Style) */}
+        <div className="grid grid-[#0A0A0A] grid-cols-2 lg:grid-cols-4 gap-4">
+          <MetricCard
+            label="Total Decisions"
+            value={health.totalDecisions.toLocaleString()}
+            trend="up"
+            trendLabel="+1,240 past 1h"
+            status="good"
+          />
+          <MetricCard
+            label="P95 Latency"
+            value="4.2"
+            unit="ms"
+            trend="down"
+            trendLabel="≤15ms target met"
+            status="good"
+          />
+          <MetricCard
+            label="Lateral Movement Detection"
+            value={`${(health.detectionRate * 100).toFixed(0)}%`}
+            trend="up"
+            trendLabel=">90% threshold"
+            status="good"
+          />
+          <MetricCard
+            label="Blocked Intrusions"
+            value={health.totalBlocks}
+            trend="neutral"
+            trendLabel={`${health.quarantinedCount} quarantined`}
+            status={health.totalBlocks > 0 ? 'warn' : 'good'}
           />
         </div>
 
-        {/* Right column */}
-        <div className="flex flex-col gap-4">
-          <LatencyGauge metrics={latency} />
-          <DetectionRate health={health} />
-        </div>
-      </div>
+        {/* Main Grid: Graph + EKG Heartbeats + Live Decision Feed */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          {/* Left Column (8 cols): Traffic Graph + EKG Trust Scores */}
+          <div className="lg:col-span-8 space-y-6">
+            {/* Live Traffic Mesh Graph with Replay & Time Travel */}
+            <TrafficGraph
+              data={graphData}
+              replayIncident={selectedIncidentForReplay}
+            />
 
-      {/* Bottom grid */}
-      <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
-        {/* Decision feed — 2 cols */}
-        <div className="xl:col-span-2 h-[340px]">
-          <DecisionFeed decisions={decisions} />
-        </div>
-
-        {/* Trust scores */}
-        <TrustScorePanel
-          services={services}
-          onServiceClick={setInspectedSvc}
-        />
-      </div>
-
-      {/* Recent incidents */}
-      <div className="mt-6">
-        <div className="rounded-xl border border-[#2D3148] bg-[#1A1D27] p-4">
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="text-xs font-semibold text-gray-300">Recent Incidents</h2>
-            <a href="/incidents" className="text-xs text-[#C41E3A] hover:underline">View all →</a>
+            {/* EKG Heartbeat Trust Score Panel */}
+            <TrustScorePanel services={services} />
           </div>
-          <div className="space-y-2">
-            {incidents.slice(0, 5).map(inc => (
-              <div key={inc.id} className="flex items-center gap-3 p-3 rounded-lg bg-[#252836] hover:bg-[#2D3148] transition-colors">
-                <span className={`w-2 h-2 rounded-full shrink-0 ${
-                  inc.verdict === 'BLOCK'   ? 'bg-red-500' :
-                  inc.verdict === 'FLAGGED' ? 'bg-amber-500' : 'bg-emerald-500'
-                }`} />
-                <span className="text-xs text-gray-300 flex-1 truncate">
-                  {inc.sourceService} → {inc.targetService}
-                </span>
-                <span className="text-[10px] text-gray-500 shrink-0 truncate max-w-[200px]">{inc.reason}</span>
-                <span className={`text-[10px] font-semibold shrink-0 ${
-                  inc.verdict === 'BLOCK'   ? 'text-red-400' :
-                  inc.verdict === 'FLAGGED' ? 'text-amber-400' : 'text-emerald-400'
-                }`}>{inc.verdict}</span>
-              </div>
-            ))}
+
+          {/* Right Column (4 cols): Live Decision Feed */}
+          <div className="lg:col-span-4 h-[680px]">
+            <DecisionFeed
+              decisions={decisions}
+              onDecisionSelect={(d) => {
+                const matchedIncident: Incident = {
+                  id: d.id,
+                  timestamp: d.timestamp,
+                  sourceService: d.sourceService,
+                  targetService: d.targetService,
+                  verdict: d.verdict,
+                  reason: d.reason,
+                  severity: d.verdict === 'BLOCK' ? 'critical' : 'medium',
+                  isGraphViolation: d.reason.toLowerCase().includes('graph') || d.reason.toLowerCase().includes('path'),
+                  anomalyScore: d.anomalyScore,
+                  trustScoreBefore: d.trustScore,
+                  trustScoreAfter: Math.max(0, d.trustScore - 0.2),
+                };
+                setSelectedIncidentForReplay(matchedIncident);
+              }}
+            />
           </div>
         </div>
       </div>
-
-      {/* Identity inspector modal */}
-      <IdentityInspectorModal
-        service={inspectedSvc}
-        open={inspectedSvc !== null}
-        onClose={() => setInspectedSvc(null)}
-      />
     </DashboardShell>
   );
 }

@@ -8,12 +8,13 @@ interface CardProps {
   subtitle?: string;
   action?: React.ReactNode;
   padding?: 'sm' | 'md' | 'lg' | 'none';
+  featured?: boolean;
 }
 
 const GLOW_STYLES = {
-  red:   'border-l-2 border-l-[#C41E3A]',
-  green: 'border-l-2 border-l-[#059669]',
-  amber: 'border-l-2 border-l-[#D97706]',
+  red:   'border-t-4 border-t-[#EF4444]',
+  green: 'border-t-4 border-t-[#16A34A]',
+  amber: 'border-t-4 border-t-[#CA8A04]',
   none:  '',
 };
 
@@ -24,21 +25,28 @@ const PADDING = {
   none: '',
 };
 
-export function Card({ children, className, glow = 'none', title, subtitle, action, padding = 'md' }: CardProps) {
+export function Card({
+  children, className, glow = 'none', title, subtitle, action,
+  padding = 'md', featured = false,
+}: CardProps) {
   return (
     <div
       className={clsx(
-        'rounded-xl border border-[var(--nt-border)] bg-[var(--nt-surface)]',
-        'shadow-[var(--nt-shadow-sm)] hover:shadow-[var(--nt-shadow-md)] transition-all duration-200',
+        'rounded-none border-2 border-[#0A0A0A] dark:border-[#262626] bg-[var(--nt-surface)]',
+        featured && 'border-t-4 border-t-[#EF4444]',
         GLOW_STYLES[glow],
         className,
       )}
     >
       {(title || action || subtitle) && (
-        <div className="flex items-center justify-between px-5 pt-4 pb-3 border-b border-[var(--nt-border)]">
+        <div className="flex items-center justify-between px-5 pt-4 pb-3 border-b-2 border-[#0A0A0A] dark:border-[#262626]">
           <div>
-            {title && <h3 className="text-sm font-semibold text-[var(--nt-text)]">{title}</h3>}
-            {subtitle && <p className="text-[10px] text-[var(--nt-text-muted)] mt-0.5">{subtitle}</p>}
+            {title && (
+              <h3 className="text-sm font-extrabold uppercase tracking-wider font-display text-[var(--nt-text)]">
+                {title}
+              </h3>
+            )}
+            {subtitle && <p className="text-xs text-[var(--nt-text-muted)] font-body mt-0.5">{subtitle}</p>}
           </div>
           {action}
         </div>
