@@ -1,0 +1,38 @@
+# --- Web Framework & Async Server ---
+fastapi>=0.109.0,<0.111.0
+uvicorn[standard]>=0.27.0,<0.29.0
+pydantic>=2.6.0,<2.7.0
+pydantic-settings>=2.1.0,<2.3.0
+python-multipart>=0.0.9
+
+# --- Database & Async ORM ---
+SQLAlchemy>=2.0.25,<2.1.0
+asyncpg>=0.29.0,<0.30.0
+psycopg2-binary>=2.9.9
+alembic>=1.13.1
+
+# --- Redis & Event Bus ---
+redis>=5.0.1,<5.1.0
+
+# --- Background Worker & Queue ---
+celery>=5.3.6,<5.4.0
+
+# --- Cryptography & Security ---
+cryptography>=42.0.2,<43.0.0
+PyJWT>=2.8.0,<2.9.0
+passlib[bcrypt]>=1.7.4
+
+# --- Machine Learning & Anomaly Baselining ---
+scikit-learn>=1.4.0,<1.5.0
+numpy>=1.26.3,<1.27.0
+pandas>=2.2.0,<2.3.0
+
+# --- HTTP Client & WebSockets ---
+httpx>=0.26.0,<0.28.0
+requests>=2.31.0
+websockets>=12.0
+
+# --- Testing & Environment ---
+pytest>=8.0.0
+pytest-asyncio>=0.23.5
+python-dotenv>=1.0.1
