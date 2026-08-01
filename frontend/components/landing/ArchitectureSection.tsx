@@ -1,101 +1,57 @@
+'use client';
+
 export function ArchitectureSection() {
   return (
-    <section id="architecture" className="py-28 bg-[#F9FAFB] border-b border-[#E5E7EB]">
-      <div className="max-w-7xl mx-auto px-6">
-        <div className="text-center mb-16 max-w-2xl mx-auto">
-          <span className="text-xs font-bold tracking-widest uppercase text-[#C41E3A]">System Architecture</span>
-          <h2 className="text-h1 text-[#111827] mt-3 mb-4">
-            Built to scale. Designed to fail-safe.
-          </h2>
-          <p className="text-lg text-[#6B7280]">
-            Sidecar-based data plane decoupled from the control plane — the proxy enforces policy
-            even when the control plane is temporarily unreachable.
-          </p>
-        </div>
+    <section id="architecture" className="min-h-screen bg-[#FAFAFA] text-[#0A0A0A] p-8 md:p-16 flex flex-col justify-between border-t-4 border-[#0A0A0A]">
+      {/* Act 10 Header */}
+      <div className="space-y-4">
+        <span className="text-xs font-extrabold uppercase tracking-widest font-mono text-[#EF4444]">
+          ACT 10 — THE REVEAL
+        </span>
+        <h2 className="text-5xl md:text-7xl font-black uppercase tracking-tighter font-display text-[#0A0A0A]">
+          THIS IS KNOCK.
+        </h2>
+        <p className="text-sm font-body text-gray-600 uppercase tracking-widest">
+          A dynamic trust layer for distributed microservice APIs.
+        </p>
+      </div>
 
-        {/* SVG Architecture Diagram Card */}
-        <div className="rounded-2xl bg-white border border-[#E5E7EB] p-8 shadow-sm overflow-x-auto">
-          <svg viewBox="0 0 900 420" className="w-full max-w-4xl mx-auto" aria-label="NullTrust architecture diagram">
-            <defs>
-              <marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
-                <path d="M0,0 L0,6 L8,3 z" fill="#9CA3AF" />
-              </marker>
-              <marker id="arrow-red" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
-                <path d="M0,0 L0,6 L8,3 z" fill="#C41E3A" />
-              </marker>
-            </defs>
+      {/* ASCII Architecture Diagram Box */}
+      <div className="my-12 border-4 border-[#0A0A0A] bg-[#0A0A0A] text-[#FAFAFA] p-8 font-mono overflow-x-auto">
+        <div className="text-xs space-y-4 min-w-[600px]">
+          <div className="flex justify-center text-gray-400">APPLICATIONS & SERVICES</div>
+          <div className="flex justify-center text-[#EF4444] font-bold">│ REQUEST</div>
+          <div className="flex justify-center text-[#EF4444] font-bold">▼</div>
 
-            {/* Data Plane label */}
-            <rect x="20" y="20" width="550" height="380" rx="16" fill="#F9FAFB" stroke="#E5E7EB" strokeWidth="1.5" strokeDasharray="6,4" />
-            <text x="36" y="44" fill="#9CA3AF" fontSize="11" fontWeight="600" fontFamily="Inter, sans-serif" letterSpacing="1">DATA PLANE</text>
+          {/* KNOCK Core Box */}
+          <div className="border-2 border-[#EF4444] bg-[#141414] p-6 space-y-3 max-w-xl mx-auto">
+            <div className="flex items-center justify-between border-b border-[#262626] pb-2">
+              <span className="font-black text-lg text-[#FAFAFA] tracking-widest">KNOCK TRUST ENGINE</span>
+              <span className="text-[10px] bg-[#EF4444] text-white px-1.5 py-0.5 font-bold">SIDECAR PROXY</span>
+            </div>
+            <div className="grid grid-cols-2 gap-3 text-[11px] text-gray-300">
+              <div className="border border-[#262626] p-2">✓ 01. IDENTITY (SPIFFE SVID)</div>
+              <div className="border border-[#262626] p-2">✓ 02. CONTEXT (OPA REGO)</div>
+              <div className="border border-[#262626] p-2">✓ 03. POLICY (Ed25519)</div>
+              <div className="border border-[#262626] p-2">✓ 04. BEHAVIOR (GRAPH SCORER)</div>
+            </div>
+          </div>
 
-            {/* Control Plane label */}
-            <rect x="600" y="20" width="280" height="380" rx="16" fill="#FFF5F5" stroke="#FCA5A5" strokeWidth="1.5" strokeDasharray="6,4" />
-            <text x="616" y="44" fill="#C41E3A" fontSize="11" fontWeight="600" fontFamily="Inter, sans-serif" letterSpacing="1">CONTROL PLANE</text>
+          <div className="flex justify-center text-gray-400 font-bold">│ REAL-TIME ENFORCEMENT DECISION</div>
+          <div className="flex justify-center text-gray-400 font-bold">▼</div>
 
-            {/* Service A */}
-            <rect x="50" y="130" width="120" height="56" rx="10" fill="#EFF6FF" stroke="#BFDBFE" strokeWidth="1.5" />
-            <text x="110" y="158" textAnchor="middle" fill="#1D4ED8" fontSize="11" fontWeight="700" fontFamily="Inter, sans-serif">Service A</text>
-            <text x="110" y="174" textAnchor="middle" fill="#93C5FD" fontSize="9" fontFamily="Inter, sans-serif">order-svc</text>
-
-            {/* Sidecar A */}
-            <rect x="200" y="130" width="100" height="56" rx="10" fill="#F0FDF4" stroke="#86EFAC" strokeWidth="1.5" />
-            <text x="250" y="152" textAnchor="middle" fill="#16A34A" fontSize="10" fontWeight="700" fontFamily="Inter, sans-serif">Sidecar A</text>
-            <text x="250" y="168" textAnchor="middle" fill="#86EFAC" fontSize="9" fontFamily="Inter, sans-serif">Go proxy</text>
-
-            {/* Service B */}
-            <rect x="50" y="260" width="120" height="56" rx="10" fill="#EFF6FF" stroke="#BFDBFE" strokeWidth="1.5" />
-            <text x="110" y="288" textAnchor="middle" fill="#1D4ED8" fontSize="11" fontWeight="700" fontFamily="Inter, sans-serif">Service B</text>
-            <text x="110" y="304" textAnchor="middle" fill="#93C5FD" fontSize="9" fontFamily="Inter, sans-serif">payment-svc</text>
-
-            {/* Sidecar B */}
-            <rect x="200" y="260" width="100" height="56" rx="10" fill="#F0FDF4" stroke="#86EFAC" strokeWidth="1.5" />
-            <text x="250" y="282" textAnchor="middle" fill="#16A34A" fontSize="10" fontWeight="700" fontFamily="Inter, sans-serif">Sidecar B</text>
-            <text x="250" y="298" textAnchor="middle" fill="#86EFAC" fontSize="9" fontFamily="Inter, sans-serif">Go proxy</text>
-
-            {/* Event Bus */}
-            <rect x="340" y="190" width="130" height="50" rx="10" fill="#FFFBEB" stroke="#FCD34D" strokeWidth="1.5" />
-            <text x="405" y="212" textAnchor="middle" fill="#D97706" fontSize="10" fontWeight="700" fontFamily="Inter, sans-serif">Event Bus</text>
-
-            {/* Identity Registry */}
-            <rect x="620" y="70" width="220" height="56" rx="10" fill="#FFF1F2" stroke="#FCA5A5" strokeWidth="1.5" />
-            <text x="730" y="93" textAnchor="middle" fill="#C41E3A" fontSize="11" fontWeight="700" fontFamily="Inter, sans-serif">Identity Registry</text>
-
-            {/* Policy Engine */}
-            <rect x="620" y="160" width="220" height="56" rx="10" fill="#FFF1F2" stroke="#FCA5A5" strokeWidth="1.5" />
-            <text x="730" y="183" textAnchor="middle" fill="#C41E3A" fontSize="11" fontWeight="700" fontFamily="Inter, sans-serif">Policy Engine</text>
-
-            {/* Behavioral Service */}
-            <rect x="620" y="250" width="220" height="56" rx="10" fill="#FFF1F2" stroke="#FCA5A5" strokeWidth="1.5" />
-            <text x="730" y="273" textAnchor="middle" fill="#C41E3A" fontSize="11" fontWeight="700" fontFamily="Inter, sans-serif">Behavioral Baseline</text>
-
-            {/* Web Dashboard */}
-            <rect x="620" y="340" width="220" height="44" rx="10" fill="#F0FDF4" stroke="#86EFAC" strokeWidth="1.5" />
-            <text x="730" y="364" textAnchor="middle" fill="#16A34A" fontSize="10" fontWeight="700" fontFamily="Inter, sans-serif">Web Dashboard + Mobile</text>
-
-            {/* Arrows */}
-            <line x1="170" y1="158" x2="198" y2="158" stroke="#9CA3AF" strokeWidth="1.5" markerEnd="url(#arrow)" />
-            <line x1="170" y1="288" x2="198" y2="288" stroke="#9CA3AF" strokeWidth="1.5" markerEnd="url(#arrow)" />
-            <line x1="250" y1="186" x2="250" y2="258" stroke="#C41E3A" strokeWidth="1.5" markerEnd="url(#arrow-red)" strokeDasharray="4,2" />
-            <line x1="300" y1="215" x2="338" y2="215" stroke="#D97706" strokeWidth="1.5" markerEnd="url(#arrow)" />
-            <line x1="470" y1="215" x2="618" y2="215" stroke="#D97706" strokeWidth="1.5" strokeDasharray="4,2" markerEnd="url(#arrow)" />
-            <path d="M300,150 Q560,100 618,98" fill="none" stroke="#C41E3A" strokeWidth="1.2" strokeDasharray="3,3" markerEnd="url(#arrow-red)" />
-          </svg>
-
-          <div className="mt-6 flex flex-wrap justify-center gap-6 text-xs text-[#6B7280]">
-            {[
-              { color: '#C41E3A', label: 'mTLS + Token verification' },
-              { color: '#D97706', label: 'Event stream (Redis Streams)' },
-              { color: '#059669', label: 'Control-plane services (Python FastAPI)' },
-              { color: '#1D4ED8', label: 'Microservices (your code)' },
-            ].map(({ color, label }) => (
-              <span key={label} className="flex items-center gap-2">
-                <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: color }} />
-                {label}
-              </span>
-            ))}
+          <div className="flex justify-center gap-4 text-xs font-bold">
+            <span className="bg-[#16A34A] text-white px-4 py-2 border border-[#16A34A]">ALLOW</span>
+            <span className="bg-[#CA8A04] text-white px-4 py-2 border border-[#CA8A04]">CHALLENGE</span>
+            <span className="bg-[#EF4444] text-white px-4 py-2 border border-[#EF4444]">BLOCK</span>
           </div>
         </div>
+      </div>
+
+      <div className="border-l-4 border-[#0A0A0A] pl-6 py-2 font-body max-w-2xl">
+        <p className="text-xs font-mono text-gray-500 uppercase tracking-widest">
+          Transparent sidecar integration. Zero code modifications required.
+        </p>
       </div>
     </section>
   );

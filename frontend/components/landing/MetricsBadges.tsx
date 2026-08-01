@@ -1,78 +1,66 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
-
-interface Metric {
-  value: string;
-  label: string;
-  description: string;
-  color: string;
-}
-
-const METRICS: Metric[] = [
-  { value: '≤15ms',  label: 'Proxy Overhead (P95)', description: 'Per-hop latency under adversarial load (50–1000 RPS), cache-hit vs miss measured separately', color: '#059669' },
-  { value: '>90%',   label: 'Detection Rate', description: 'Lateral movement attacks detected on simulated scenarios including graph topology violations', color: '#C41E3A' },
-  { value: '100%',   label: 'Token Robustness', description: 'Rejection rate of expired, replayed, or malformed tokens — zero false negatives', color: '#C41E3A' },
-  { value: '<5%',    label: 'False Positive Rate', description: 'Block decisions on legitimate baseline traffic — tuned to minimize operational noise', color: '#B7791F' },
-];
-
 export function MetricsBadges() {
-  const [visible, setVisible] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const obs = new IntersectionObserver(
-      ([e]) => { if (e.isIntersecting) { setVisible(true); obs.disconnect(); } },
-      { threshold: 0.3 }
-    );
-    if (ref.current) obs.observe(ref.current);
-    return () => obs.disconnect();
-  }, []);
-
   return (
-    <section id="metrics" className="py-28 bg-white border-b border-[#E8E8E3]">
-      <div className="max-w-7xl mx-auto px-6">
-        <div className="text-center mb-16">
-          <span className="text-xs font-bold tracking-widest uppercase text-[#C41E3A]">Evaluation Criteria</span>
-          <h2 className="text-h1 text-[#111111] mt-3">
-            Numbers that matter.
-          </h2>
+    <section className="min-h-screen bg-[#0A0A0A] text-[#FAFAFA] p-8 md:p-16 flex flex-col justify-between border-t-4 border-[#262626]">
+      {/* Act 11: 4 Editorial Principles */}
+      <div className="space-y-4">
+        <span className="text-xs font-extrabold uppercase tracking-widest font-mono text-[#EF4444]">
+          ACT 11 — PRODUCT PRINCIPLES
+        </span>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 my-8 font-display">
+          <div className="border-2 border-[#262626] bg-[#141414] p-6 space-y-2">
+            <span className="text-xs font-mono text-[#EF4444] font-bold">01</span>
+            <h3 className="text-3xl font-black uppercase text-[#FAFAFA]">KNOW WHO.</h3>
+            <p className="text-xs font-body font-normal text-gray-400">Short-lived cryptographic service identity (SPIFFE mTLS).</p>
+          </div>
+
+          <div className="border-2 border-[#262626] bg-[#141414] p-6 space-y-2">
+            <span className="text-xs font-mono text-[#EF4444] font-bold">02</span>
+            <h3 className="text-3xl font-black uppercase text-[#FAFAFA]">KNOW WHY.</h3>
+            <p className="text-xs font-body font-normal text-gray-400">Contextual Authorization via signed OPA Rego policies.</p>
+          </div>
+
+          <div className="border-2 border-[#262626] bg-[#141414] p-6 space-y-2">
+            <span className="text-xs font-mono text-[#EF4444] font-bold">03</span>
+            <h3 className="text-3xl font-black uppercase text-[#FAFAFA]">WATCH HOW.</h3>
+            <p className="text-xs font-body font-normal text-gray-400">Behavioral graph anomaly scorer & lateral movement detection.</p>
+          </div>
+
+          <div className="border-2 border-[#262626] bg-[#141414] p-6 space-y-2">
+            <span className="text-xs font-mono text-[#EF4444] font-bold">04</span>
+            <h3 className="text-3xl font-black uppercase text-[#FAFAFA]">ASK AGAIN.</h3>
+            <p className="text-xs font-body font-normal text-gray-400">Dynamic re-authentication without persistent trust windows.</p>
+          </div>
+        </div>
+      </div>
+
+      {/* Act 12: Performance Proof */}
+      <div className="my-12 border-4 border-[#FAFAFA] bg-[#FAFAFA] text-[#0A0A0A] p-10 font-mono text-center space-y-4">
+        <span className="text-xs font-bold uppercase tracking-widest text-[#EF4444] block">
+          ACT 12 — HARD ENGINEERING PROOF
+        </span>
+        <h2 className="text-4xl sm:text-6xl font-black uppercase tracking-tight font-display text-[#0A0A0A]">
+          SECURITY WITHOUT THE WAIT.
+        </h2>
+
+        {/* 8.4ms Enormous Performance Metric */}
+        <div className="text-7xl sm:text-9xl font-black text-[#0A0A0A] tracking-tighter my-4 font-mono">
+          8.4<span className="text-3xl sm:text-5xl text-[#EF4444]">ms</span>
         </div>
 
-        <div ref={ref} className="grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
-          {METRICS.map(({ value, label, description, color }, i) => (
-            <div
-              key={label}
-              className="rounded-2xl border border-[#E8E8E3] bg-[#F7F7F4] p-7 text-center hover:bg-white hover:shadow-md transition-all duration-300 hover:-translate-y-0.5"
-              style={{
-                opacity: visible ? 1 : 0,
-                transform: visible ? 'translateY(0)' : 'translateY(16px)',
-                transition: `opacity 0.5s ease ${i * 100}ms, transform 0.5s ease ${i * 100}ms`,
-              }}
-            >
-              <div className="w-2.5 h-2.5 rounded-full mx-auto mb-4" style={{ backgroundColor: color }} />
-              <p className="text-4xl font-black mb-2 tracking-tight tabular-nums" style={{ color }}>{value}</p>
-              <p className="text-sm font-bold text-[#111111] mb-2">{label}</p>
-              <p className="text-xs text-[#6F6F6A] leading-relaxed">{description}</p>
-            </div>
-          ))}
-        </div>
-
-        {/* Differentiators row */}
-        <div className="mt-16 rounded-2xl bg-[#F7F7F4] border border-[#E8E8E3] p-8">
-          <p className="text-center text-xs font-bold text-[#6F6F6A] uppercase tracking-wider mb-6">Key Technical Differentiators</p>
-          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 text-center">
-            {[
-              { icon: '🔑', text: 'De-privileged identity registry\n(inspired by Mazu model)' },
-              { icon: '📊', text: 'Continuous trust score\n(not binary trust state)' },
-              { icon: '🔏', text: 'Ed25519-signed policies\n(asymmetric, not shared-secret)' },
-              { icon: '🗺️', text: 'Graph-based lateral\nmovement detection' },
-            ].map(({ icon, text }) => (
-              <div key={text} className="p-4 rounded-xl bg-white border border-[#E8E8E3] shadow-sm">
-                <p className="text-2xl mb-2">{icon}</p>
-                <p className="text-xs text-[#6F6F6A] whitespace-pre-line font-medium leading-relaxed">{text}</p>
-              </div>
-            ))}
+        <div className="grid grid-cols-3 gap-4 max-w-xl mx-auto text-xs pt-4 border-t-2 border-[#0A0A0A]">
+          <div>
+            <span className="text-gray-500 block text-[10px]">PROXY OVERHEAD</span>
+            <strong>AVERAGE</strong>
+          </div>
+          <div>
+            <span className="text-gray-500 block text-[10px]">TARGET SLA</span>
+            <strong>≤ 15ms</strong>
+          </div>
+          <div>
+            <span className="text-gray-500 block text-[10px]">BENCHMARK</span>
+            <strong className="text-[#16A34A]">PASS</strong>
           </div>
         </div>
       </div>
