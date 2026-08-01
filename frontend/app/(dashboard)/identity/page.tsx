@@ -3,10 +3,10 @@
 import { useState, useEffect } from 'react';
 import { DashboardShell } from '@/components/layout/DashboardShell';
 import { Card, Badge, Button } from '@/components/ui';
+import { SvidClaimsModal } from '@/components/identity/SvidClaimsModal';
 import { ServiceIdentity } from '@/lib/types';
 import { getIdentities } from '@/lib/api';
 import { generateIdentities } from '@/lib/mock-data';
-import { format } from 'date-fns';
 
 export default function IdentityPage() {
   const [identities, setIdentities] = useState<ServiceIdentity[]>(generateIdentities());
@@ -77,36 +77,15 @@ export default function IdentityPage() {
           ))}
         </div>
 
-        {/* Selected Identity Modal */}
+        {/* Rich SVID Claims Modal */}
         {selectedIdent && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
-            <div className="w-full max-w-lg border-4 border-[#0A0A0A] bg-[var(--nt-surface)] p-6 space-y-4 font-body">
-              <div className="flex items-center justify-between border-b-2 border-[#0A0A0A] pb-3">
-                <h3 className="text-lg font-extrabold uppercase font-display text-[var(--nt-text)]">
-                  SVID Token Claims: {selectedIdent.serviceName}
-                </h3>
-                <button
-                  onClick={() => setSelectedIdent(null)}
-                  className="text-lg font-black text-[#EF4444] hover:text-black"
-                >
-                  ✕
-                </button>
-              </div>
-
-              <div className="bg-[#0A0A0A] text-[#FAFAFA] p-4 font-mono text-xs space-y-2 border-2 border-[#262626]">
-                <p><span className="text-[#EF4444]">sub:</span> {selectedIdent.currentToken?.sub ?? 'spiffe://nulltrust/ns/default/sa/' + selectedIdent.serviceName}</p>
-                <p><span className="text-[#EF4444]">purpose:</span> {selectedIdent.currentToken?.purpose ?? 'authenticate'}</p>
-                <p><span className="text-[#EF4444]">valid_time_window:</span> {selectedIdent.currentToken?.valid_time_window ?? '2026-08-01T10:00:00Z/2026-08-01T10:01:00Z'}</p>
-                <p><span className="text-[#EF4444]">origin_service:</span> {selectedIdent.currentToken?.origin_service ?? selectedIdent.serviceName}</p>
-                <p><span className="text-[#EF4444]">jti:</span> {selectedIdent.currentToken?.jti ?? '9a8f4c12'}</p>
-                <p><span className="text-[#EF4444]">key_id:</span> {selectedIdent.currentToken?.key_id ?? 'ed25519:pubkey-' + selectedIdent.serviceId}</p>
-              </div>
-
-              <Button variant="primary" className="w-full" onClick={() => setSelectedIdent(null)}>
-                Close Inspector
-              </Button>
-            </div>
-          </div>
+          <SvidClaimsModal
+            serviceName={selectedIdent.serviceName}
+            spiffeId={selectedIdent.spiffeId}
+            trustScore={82}
+            isOpen={!!selectedIdent}
+            onClose={() => setSelectedIdent(null)}
+          />
         )}
       </div>
     </DashboardShell>

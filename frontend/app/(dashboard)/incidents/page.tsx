@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import { DashboardShell } from '@/components/layout/DashboardShell';
 import { Timeline, Card, Badge, Button } from '@/components/ui';
 import { TrafficGraph } from '@/components/dashboard/TrafficGraph';
+import { IncidentReplayModal, IncidentReplayItem } from '@/components/dashboard/IncidentReplayModal';
 import { Incident, TrafficGraphData } from '@/lib/types';
 import { getIncidents, getTrafficGraph } from '@/lib/api';
 import { generateIncidents, generateGraphData } from '@/lib/mock-data';
@@ -13,6 +14,7 @@ export default function IncidentsPage() {
   const [incidents, setIncidents] = useState<Incident[]>(generateIncidents(15));
   const [graphData, setGraphData] = useState<TrafficGraphData>(generateGraphData());
   const [selectedIncident, setSelectedIncident] = useState<Incident | null>(null);
+  const [replayModalIncident, setReplayModalIncident] = useState<IncidentReplayItem | null>(null);
 
   const { subscribe } = useWebSocket();
 
@@ -32,6 +34,21 @@ export default function IncidentsPage() {
 
   const activeIncident = selectedIncident ?? incidents[0];
 
+  const handleLaunchFullReplay = (inc: Incident) => {
+    const incEvent: IncidentReplayItem = {
+      id: inc.id,
+      timestamp: inc.timestamp,
+      attackType: inc.isGraphViolation ? 'Unreachable Edge Lateral Movement' : 'Policy Violation',
+      sourceService: inc.sourceService,
+      targetService: inc.targetService,
+      affectedNodes: [inc.sourceService, 'payment-service', inc.targetService],
+      trustScoreDrop: inc.trustScoreBefore - inc.trustScoreAfter,
+      actionTaken: inc.verdict === 'BLOCK' ? 'CONTAINED & QUARANTINED' : 'FLAGGED FOR INSPECTION',
+      reason: inc.reason,
+    };
+    setReplayModalIncident(incEvent);
+  };
+
   return (
     <DashboardShell title="Incidents & Attack Replay">
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
@@ -46,6 +63,15 @@ export default function IncidentsPage() {
             <Card
               title={`Incident Replay: ${activeIncident.id}`}
               featured={activeIncident.verdict === 'BLOCK'}
+              action={
+                <Button
+                  size="sm"
+                  variant="primary"
+                  onClick={() => handleLaunchFullReplay(activeIncident)}
+                >
+                  🎬 FULL-SCREEN REPLAY ➔
+                </Button>
+              }
             >
               <div className="space-y-3 font-body">
                 <div className="flex items-center gap-2">
@@ -96,10 +122,22 @@ export default function IncidentsPage() {
 
           <Timeline
             incidents={incidents}
-            onIncidentClick={(inc) => setSelectedIncident(inc)}
+            onIncidentClick={(inc) => {
+              setSelectedIncident(inc);
+              handleLaunchFullReplay(inc);
+            }}
           />
         </div>
       </div>
+
+      {/* Full Screen Cinematic Incident Replay Modal */}
+      {replayModalIncident && (
+        <IncidentReplayModal
+          incident={replayModalIncident}
+          isOpen={!!replayModalIncident}
+          onClose={() => setReplayModalIncident(null)}
+        />
+      )}
     </DashboardShell>
   );
 }
