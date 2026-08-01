@@ -64,6 +64,7 @@ export interface Incident {
   targetService: string;
   verdict: Verdict;
   reason: string;
+  cisoReason?: string;       // plain-English CISO-mode explanation
   anomalyScore: number;
   trustScoreBefore: number;
   trustScoreAfter: number;
@@ -71,6 +72,8 @@ export interface Incident {
   tokenId?: string;
   resolvedAt?: string;
   resolvedBy?: string;
+  // Attack path for cinematic replay (ordered node IDs)
+  attackPath?: string[];
 }
 
 // ── Decisions (real-time feed) ──
@@ -82,6 +85,7 @@ export interface DecisionEvent {
   targetService: string;
   verdict: Verdict;
   reason: string;
+  cisoReason?: string;       // plain-English CISO-mode explanation
   latencyMs: number;
   cacheHit: boolean;
   anomalyScore: number;
@@ -208,4 +212,12 @@ export interface AttackResult {
   incidents: Incident[];
   decisions: DecisionEvent[];
   success: boolean;
+}
+
+// ── Time-Travel Scrubber ──
+
+export interface GraphSnapshot {
+  timestamp: number;         // Unix ms when snapshot was taken
+  nodes: Array<{ id: string; trustState: TrustState; trustScore: number }>;
+  links: Array<{ id: string; verdict: Verdict; isGraphViolation: boolean }>;
 }

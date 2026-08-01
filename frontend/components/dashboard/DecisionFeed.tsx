@@ -5,6 +5,7 @@ import { DecisionEvent } from '@/lib/types';
 import { Badge } from '@/components/ui';
 import { format } from 'date-fns';
 import { clsx } from 'clsx';
+import { playSound } from '@/lib/sound';
 
 interface DecisionFeedProps {
   decisions: DecisionEvent[];
@@ -21,6 +22,8 @@ export function DecisionFeed({ decisions, maxItems = 80 }: DecisionFeedProps) {
   const listRef = useRef<HTMLDivElement>(null);
   const [paused, setPaused] = useState(false);
   const [filter, setFilter] = useState<'ALL' | 'ALLOW' | 'FLAGGED' | 'BLOCK'>('ALL');
+  const [cisoMode, setCisoMode] = useState(false);
+  const prevCountRef = useRef(decisions.length);
 
   // Auto-scroll to bottom when new decisions arrive (unless paused)
   useEffect(() => {
@@ -28,6 +31,26 @@ export function DecisionFeed({ decisions, maxItems = 80 }: DecisionFeedProps) {
     const el = listRef.current;
     if (el) el.scrollTop = el.scrollHeight;
   }, [decisions, paused]);
+
+  // Play sound on new BLOCK or FLAG events
+  useEffect(() => {
+    if (decisions.length <= prevCountRef.current) {
+      prevCountRef.current = decisions.length;
+      return;
+    }
+    const newest = decisions[0];
+    if (newest?.verdict === 'BLOCK') playSound('block');
+    else if (newest?.verdict === 'FLAGGED') playSound('flag');
+    prevCountRef.current = decisions.length;
+  }, [decisions]);
+
+  // Poll global CISO mode
+  useEffect(() => {
+    const check = () => setCisoMode(document.documentElement.dataset.cisoMode === 'true');
+    check();
+    const id = setInterval(check, 500);
+    return () => clearInterval(id);
+  }, []);
 
   const filtered = decisions
     .slice(0, maxItems)
@@ -102,7 +125,9 @@ export function DecisionFeed({ decisions, maxItems = 80 }: DecisionFeedProps) {
                     {d.sourceService} → {d.targetService}
                   </span>
                 </div>
-                <p className="text-[10px] text-gray-500 truncate">{d.reason}</p>
+                <p className="text-[10px] truncate" style={{ color: cisoMode && d.cisoReason ? '#fcd34d' : '' }}>
+                  {cisoMode && d.cisoReason ? d.cisoReason : d.reason}
+                </p>
               </div>
 
               {/* Right meta */}

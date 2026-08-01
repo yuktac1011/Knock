@@ -6,8 +6,9 @@ import {
   Service, TrafficGraphData, TrafficNode, TrafficEdge,
   Incident, DecisionEvent, AuditLogEntry, PolicyFile,
   ServiceIdentity, LatencyMetrics, MeshHealthMetrics,
-  TrustState, Verdict, IncidentSeverity, WSEvent,
+  TrustState, Verdict, IncidentSeverity, WSEvent, GraphSnapshot,
 } from './types';
+import { translateToCiso } from './ciso-translations';
 
 // ── Seed services (5 demo microservices) ──
 export const DEMO_SERVICES: Service[] = [
@@ -102,15 +103,22 @@ export function generateGraphData(): TrafficGraphData {
 
 // ── Incidents ──
 const BLOCK_REASONS = [
-  'Graph-unreachable edge: inventory-svc has no historical path to auth-svc',
-  'Trust score 0.12 below quarantine threshold (0.20)',
-  'Anomaly score 0.94 exceeds policy block threshold (0.85)',
-  'Token replayed: jti already seen within 60s window',
-  'Off-hours request: policy denies payment-svc calls between 02:00–05:00 UTC',
-  'Payload size 2.4MB exceeds allowed 512KB for this route',
-  'Geographic anomaly: request origin changed from US-EAST to RU within 30s',
-  'mTLS handshake failed: certificate expired',
+  'Blocked: inventory-svc has never spoken to auth-svc. Not once. That connection doesn\'t exist on the map — and we\'re not letting it be drawn now.',
+  'Blocked: Trust score collapsed to 0.12. This service has burned through every point of credibility we gave it.',
+  'Blocked: Anomaly score 0.94. Something about this request looks nothing like normal behavior. We stopped it cold.',
+  'Blocked: This token was already used 4 seconds ago. Replay attacks are so last decade.',
+  'Blocked: 2:14 AM. payment-svc doesn\'t make transactions at 2 AM. That\'s not a configuration — that\'s a policy. Enforced.',
+  'Blocked: That payload is 8× larger than anything this service has ever sent. Something is being exfiltrated.',
+  'Blocked: This service was in US-EAST one second and RU the next. That\'s physically impossible. Someone else has these credentials.',
+  'Blocked: Certificate expired 3 hours ago. We don\'t negotiate with expired identities.',
 ];
+
+const ATTACK_PATHS: Record<string, string[]> = {
+  'lateral_movement': ['inventory-svc', 'auth-svc'],
+  'payload_anomaly':  ['order-svc', 'payment-svc'],
+  'time_context':     ['payment-svc', 'notification-svc'],
+  'force_reauth':     ['payment-svc'],
+};
 
 export function generateIncidents(count = 20): Incident[] {
   const now = Date.now();
@@ -121,6 +129,9 @@ export function generateIncidents(count = 20): Incident[] {
     const isFlag  = i % 3 === 1;
     const verdict: Verdict = isBlock ? 'BLOCK' : isFlag ? 'FLAGGED' : 'ALLOW';
     const severity: IncidentSeverity = isBlock ? 'critical' : isFlag ? 'high' : 'low';
+    const reason = BLOCK_REASONS[i % BLOCK_REASONS.length];
+    // Bake in attack paths for lateral movement incidents
+    const isLateralMovement = reason.includes('never spoken');
     return {
       id: `inc-${now}-${i}-${Math.random().toString(36).slice(2, 6)}`,
       timestamp: pastISO(i * 3),
@@ -128,12 +139,14 @@ export function generateIncidents(count = 20): Incident[] {
       sourceService: src.name,
       targetService: tgt.name,
       verdict,
-      reason: BLOCK_REASONS[i % BLOCK_REASONS.length],
+      reason,
+      cisoReason: translateToCiso(reason),
       anomalyScore: isBlock ? 0.94 - (i * 0.01) : 0.4 - (i * 0.01),
       trustScoreBefore: 0.65,
       trustScoreAfter: isBlock ? 0.12 : 0.58,
       isGraphViolation: i % 5 === 0,
       tokenId: `tok-${Math.random().toString(36).slice(2, 10)}`,
+      attackPath: isLateralMovement ? ATTACK_PATHS['lateral_movement'] : [src.id, tgt.id],
     };
   });
 }
@@ -148,13 +161,15 @@ export function generateDecisions(count = 50): DecisionEvent[] {
     const isBlock = i % 7 === 0;
     const isFlag  = i % 5 === 0;
     const verdict: Verdict = isBlock ? 'BLOCK' : isFlag ? 'FLAGGED' : 'ALLOW';
+    const reason = isBlock || isFlag ? BLOCK_REASONS[i % BLOCK_REASONS.length] : 'Request approved — all policy conditions met, token valid, behavior within baseline.';
     return {
       id: `dec-${now}-${i}-${Math.random().toString(36).slice(2, 6)}`,
       timestamp: pastISO(i * 0.1),
       sourceService: src.name,
       targetService: tgt.name,
       verdict,
-      reason: isBlock || isFlag ? BLOCK_REASONS[i % BLOCK_REASONS.length] : 'All policy conditions met; token valid',
+      reason,
+      cisoReason: (isBlock || isFlag) ? translateToCiso(reason) : undefined,
       latencyMs: cacheHit ? 4 + Math.random() * 6 : 11 + Math.random() * 8,
       cacheHit,
       anomalyScore: isBlock ? 0.88 : isFlag ? 0.6 : 0.08 + Math.random() * 0.1,
@@ -322,6 +337,35 @@ export function getNextMockEvent(index: number): WSEvent {
   if (mod === 1) return { type: 'INCIDENT', payload: generateIncidents(1)[0] };
   if (mod === 2) return { type: 'TRUST_SCORE_UPDATE', payload: { serviceId: 'payment-svc', score: 0.58, state: 'flagged' } };
   return { type: 'METRICS', payload: generateLatencyMetrics() };
+}
+
+// ── Time-Travel Scrubber History ──
+// Pre-computes 60 snapshots (one per minute over the last hour).
+// At T-15min the attack becomes visible in the graph state.
+export function generateGraphHistory(): GraphSnapshot[] {
+  const now = Date.now();
+  const baseNodes = DEMO_SERVICES.map(s => ({ id: s.id, trustState: s.trustState, trustScore: s.trustScore }));
+  const baseLinks = generateGraphData().links.map(l => ({ id: l.id, verdict: l.verdict, isGraphViolation: l.isGraphViolation }));
+
+  return Array.from({ length: 60 }, (_, i): GraphSnapshot => {
+    const minutesAgo = 60 - i; // index 0 = 60min ago, index 59 = 1min ago
+    const attackStarted = minutesAgo <= 15; // attack visible in last 15 min
+
+    const nodes = baseNodes.map(n => {
+      if (n.id === 'inventory-svc' && attackStarted) {
+        // Progressively degrade inventory-svc trust during attack window
+        const decay = Math.min(0.83, (15 - minutesAgo) * 0.06);
+        return { ...n, trustState: (minutesAgo <= 5 ? 'blocked' : 'flagged') as TrustState, trustScore: Math.max(0.12, n.trustScore - decay) };
+      }
+      return n;
+    });
+
+    const links = attackStarted
+      ? baseLinks.map(l => l.id === 'inventory-svc->auth-svc' ? { ...l, verdict: 'BLOCK' as Verdict, isGraphViolation: true } : l)
+      : baseLinks.map(l => l.id === 'inventory-svc->auth-svc' ? { ...l, verdict: 'ALLOW' as Verdict, isGraphViolation: false } : l);
+
+    return { timestamp: now - minutesAgo * 60 * 1000, nodes, links };
+  });
 }
 
 // ── Helpers ──

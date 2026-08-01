@@ -1,8 +1,9 @@
 'use client';
 
 import { useEffect, useRef, useState, useCallback } from 'react';
-import { TrafficGraphData, TrafficNode, TrafficEdge, TrustState } from '@/lib/types';
+import { TrafficGraphData, TrafficNode, TrafficEdge, TrustState, GraphSnapshot } from '@/lib/types';
 import { Spinner } from '@/components/ui';
+import { generateGraphHistory } from '@/lib/mock-data';
 
 interface TrafficGraphProps {
   data: TrafficGraphData;
@@ -25,10 +26,14 @@ const VERDICT_COLORS = {
 };
 
 export function TrafficGraph({ data, onNodeClick, onEdgeClick, className }: TrafficGraphProps) {
-  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const canvasRef    = useRef<HTMLCanvasElement>(null);
   const animFrameRef = useRef<number>(0);
   const [tooltip, setTooltip] = useState<{ x: number; y: number; text: string } | null>(null);
   const [loaded, setLoaded] = useState(false);
+  // Time-travel scrubber
+  const [history]           = useState<GraphSnapshot[]>(() => generateGraphHistory());
+  const [scrubIdx, setScrubIdx] = useState(59); // 59 = live (most recent)
+  const isLive = scrubIdx === 59;
 
   // Physics simulation state
   const physicsRef = useRef<{
@@ -102,13 +107,22 @@ export function TrafficGraph({ data, onNodeClick, onEdgeClick, className }: Traf
       const tgt = nodeMap.get(link.target as string);
       if (!src || !tgt) return;
 
-      const color = VERDICT_COLORS[link.verdict] ?? '#9CA3AF';
+      // Override colors when scrubbing through history
+      let linkVerdict = link.verdict;
+      let linkIsViolation = link.isGraphViolation;
+      if (!isLive) {
+        const snap = history[scrubIdx];
+        const snapLink = snap.links.find(l => l.id === link.id);
+        if (snapLink) { linkVerdict = snapLink.verdict; linkIsViolation = snapLink.isGraphViolation; }
+      }
+
+      const color = VERDICT_COLORS[linkVerdict] ?? '#9CA3AF';
       ctx.beginPath();
       ctx.moveTo(src.x, src.y);
       ctx.lineTo(tgt.x, tgt.y);
-      ctx.strokeStyle = color + (link.verdict === 'ALLOW' ? '55' : '99');
-      ctx.lineWidth = link.verdict === 'BLOCK' ? 2.5 : 1.5;
-      ctx.setLineDash(link.isGraphViolation ? [5, 3] : []);
+      ctx.strokeStyle = color + (linkVerdict === 'ALLOW' ? '55' : '99');
+      ctx.lineWidth = linkVerdict === 'BLOCK' ? 2.5 : 1.5;
+      ctx.setLineDash(linkIsViolation ? [5, 3] : []);
       ctx.stroke();
       ctx.setLineDash([]);
 
@@ -128,7 +142,15 @@ export function TrafficGraph({ data, onNodeClick, onEdgeClick, className }: Traf
 
     // Draw nodes
     nodes.forEach(n => {
-      const color = STATE_COLORS[n.data.trustState] ?? '#6B7280';
+      // Override node colors when scrubbing
+      let nodeState = n.data.trustState;
+      let nodeScore = n.data.trustScore;
+      if (!isLive) {
+        const snap = history[scrubIdx];
+        const snapNode = snap.nodes.find(sn => sn.id === n.id);
+        if (snapNode) { nodeState = snapNode.trustState; nodeScore = snapNode.trustScore; }
+      }
+      const color = STATE_COLORS[nodeState] ?? '#6B7280';
       const r = 22;
 
       // Outer glow ring for blocked/flagged
@@ -151,7 +173,7 @@ export function TrafficGraph({ data, onNodeClick, onEdgeClick, className }: Traf
 
       // Trust score arc
       ctx.beginPath();
-      ctx.arc(n.x, n.y, r - 4, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * n.data.trustScore);
+      ctx.arc(n.x, n.y, r - 4, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * nodeScore);
       ctx.strokeStyle = color;
       ctx.lineWidth = 3;
       ctx.stroke();
@@ -165,7 +187,7 @@ export function TrafficGraph({ data, onNodeClick, onEdgeClick, className }: Traf
       // Score below
       ctx.fillStyle = color;
       ctx.font = 'bold 8px Inter, sans-serif';
-      ctx.fillText(`${(n.data.trustScore * 100).toFixed(0)}%`, n.x, n.y + 36);
+      ctx.fillText(`${(nodeScore * 100).toFixed(0)}%`, n.x, n.y + 36);
     });
 
     animFrameRef.current = requestAnimationFrame(draw);
@@ -216,14 +238,21 @@ export function TrafficGraph({ data, onNodeClick, onEdgeClick, className }: Traf
   };
 
   return (
-    <div className={`relative rounded-xl overflow-hidden bg-[#0F1117] border border-[#2D3148] ${className ?? ''}`}>
+    <div className={`relative rounded-xl overflow-hidden bg-[#0F1117] border border-[#2D3148] flex flex-col ${className ?? ''}`}>
       {/* Header */}
       <div className="absolute top-3 left-4 z-10 flex items-center gap-2">
         <span className="text-xs font-semibold text-gray-300">Live Traffic Graph</span>
-        <span className="flex items-center gap-1 text-[10px] text-emerald-400">
-          <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-live-blink" />
-          Live
-        </span>
+        {isLive ? (
+          <span className="flex items-center gap-1 text-[10px] text-emerald-400">
+            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-live-blink" />
+            Live
+          </span>
+        ) : (
+          <span className="flex items-center gap-1 text-[10px] text-amber-400">
+            <span className="w-1.5 h-1.5 rounded-full bg-amber-400" />
+            {new Date(history[scrubIdx].timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+          </span>
+        )}
       </div>
 
       {/* Legend */}
@@ -244,11 +273,52 @@ export function TrafficGraph({ data, onNodeClick, onEdgeClick, className }: Traf
 
       <canvas
         ref={canvasRef}
-        className="w-full h-full cursor-pointer"
+        className="w-full flex-1 cursor-pointer"
         onClick={handleClick}
         onMouseMove={handleMouseMove}
         onMouseLeave={() => setTooltip(null)}
       />
+
+      {/* Time-Travel Scrubber */}
+      <div className="px-4 py-2.5 border-t border-[#2D3148] bg-[#0F1117]/80 backdrop-blur-sm">
+        <div className="flex items-center gap-3">
+          <span className="text-[9px] text-gray-600 shrink-0">T-60m</span>
+          <div className="relative flex-1">
+            <input
+              id="time-travel-scrubber"
+              type="range"
+              min={0}
+              max={59}
+              value={scrubIdx}
+              onChange={e => setScrubIdx(Number(e.target.value))}
+              className="w-full h-1.5 rounded-full appearance-none cursor-pointer"
+              style={{
+                background: `linear-gradient(to right, #C41E3A ${(scrubIdx / 59) * 100}%, #2D3148 0)`,
+              }}
+            />
+            {/* Attack marker at T-15min (index ~44) */}
+            <div
+              className="absolute top-0 w-0.5 h-4 bg-red-500/60"
+              style={{ left: `${(44 / 59) * 100}%`, transform: 'translateX(-50%) translateY(-25%)' }}
+              title="Attack started here"
+            />
+          </div>
+          <span className="text-[9px] text-gray-600 shrink-0">Now</span>
+          {!isLive && (
+            <button
+              onClick={() => setScrubIdx(59)}
+              className="text-[9px] text-amber-400 hover:text-amber-300 shrink-0 font-semibold"
+            >
+              ↩ Live
+            </button>
+          )}
+        </div>
+        {!isLive && (
+          <p className="text-[9px] text-amber-400/70 mt-1 text-center">
+            Time travel: drag to replay how the attack unfolded
+          </p>
+        )}
+      </div>
 
       {tooltip && (
         <div
