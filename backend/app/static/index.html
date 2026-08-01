@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NullTrust — Zero-Trust Control Plane</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- D3.js for Mesh Topology Graph -->
+    <script src="https://d3js.org/d3.v7.min.js"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        darkbg: '#0B0F17',
+                        cardbg: '#111827',
+                        accent: '#3B82F6',
+                        danger: '#EF4444',
+                        warning: '#F59E0B',
+                        success: '#10B981'
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #0B0F17;
+            color: #E5E7EB;
+            font-family: system-ui, -apple-system, sans-serif;
+        }
+
+        .glow-red {
+            box-shadow: 0 0 15px rgba(239, 68, 68, 0.4);
+        }
+
+        .glow-green {
+            box-shadow: 0 0 15px rgba(16, 185, 129, 0.4);
+        }
+    </style>
+</head>
+
+<body class="min-h-screen flex flex-col pb-10">
+
+    <!-- Header -->
+    <header class="border-b border-gray-800 bg-cardbg px-6 py-4 flex items-center justify-between">
+        <div class="flex items-center space-x-3">
+            <div class="h-9 w-9 rounded-lg bg-blue-600 flex items-center justify-center font-bold text-xl shadow-lg">
+                <i class="fa-solid fa-shield-halved text-white"></i>
+            </div>
+            <div>
+                <h1 class="text-xl font-bold tracking-wide text-white">NullTrust Control Plane</h1>
+                <p class="text-xs text-gray-400">Zero-Trust Dynamic Access Mesh • Sub-15ms Defense</p>
+            </div>
+        </div>
+
+        <div class="flex items-center space-x-4 text-sm">
+            <span class="flex items-center text-emerald-400 font-medium text-xs">
+                <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse mr-2"></span> Control Plane Online
+            </span>
+            <a href="/docs" target="_blank"
+                class="px-3 py-1.5 rounded-md bg-gray-800 hover:bg-gray-700 text-gray-300 text-xs font-semibold">
+                <i class="fa-solid fa-code text-blue-400 mr-1"></i> Swagger API
+            </a>
+        </div>
+    </header>
+
+    <!-- Metrics Bar -->
+    <div class="grid grid-cols-1 md:grid-cols-4 gap-4 p-6 bg-darkbg">
+        <div class="bg-cardbg border border-gray-800 rounded-xl p-4 flex items-center justify-between">
+            <div>
+                <p class="text-xs text-gray-400">Registered Services</p>
+                <p id="metric-svc-count" class="text-2xl font-bold text-white mt-1">0</p>
+            </div>
+            <div class="p-3 bg-blue-900/30 text-blue-400 rounded-lg"><i class="fa-solid fa-network-wired text-xl"></i>
+            </div>
+        </div>
+        <div class="bg-cardbg border border-gray-800 rounded-xl p-4 flex items-center justify-between">
+            <div>
+                <p class="text-xs text-gray-400">Average Trust Score</p>
+                <p id="metric-trust-score" class="text-2xl font-bold text-emerald-400 mt-1">1.00</p>
+            </div>
+            <div class="p-3 bg-emerald-900/30 text-emerald-400 rounded-lg"><i
+                    class="fa-solid fa-chart-line text-xl"></i></div>
+        </div>
+        <div class="bg-cardbg border border-gray-800 rounded-xl p-4 flex items-center justify-between">
+            <div>
+                <p class="text-xs text-gray-400">P95 Proxy Latency</p>
+                <p id="metric-latency" class="text-2xl font-bold text-blue-400 mt-1">1.8 ms</p>
+            </div>
+            <div class="p-3 bg-indigo-900/30 text-indigo-400 rounded-lg"><i class="fa-solid fa-bolt text-xl"></i></div>
+        </div>
+        <div class="bg-cardbg border border-gray-800 rounded-xl p-4 flex items-center justify-between">
+            <div>
+                <p class="text-xs text-gray-400">Open Incidents</p>
+                <p id="metric-incidents" class="text-2xl font-bold text-amber-400 mt-1">0</p>
+            </div>
+            <div class="p-3 bg-amber-900/30 text-amber-400 rounded-lg"><i
+                    class="fa-solid fa-triangle-exclamation text-xl"></i></div>
+        </div>
+    </div>
+
+    <!-- Main Content Grid -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 px-6">
+
+        <!-- Mesh Graph View (2 Columns) -->
+        <div class="lg:col-span-2 bg-cardbg border border-gray-800 rounded-xl p-5 flex flex-col h-[400px]">
+            <div class="flex items-center justify-between mb-2">
+                <h2 class="text-md font-semibold text-white flex items-center">
+                    <i class="fa-solid fa-circle-nodes text-blue-400 mr-2"></i> Live Service Mesh Topology
+                </h2>
+                <div class="flex items-center space-x-3 text-xs">
+                    <span class="flex items-center"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500 mr-1"></span>
+                        Active</span>
+                    <span class="flex items-center"><span class="w-2.5 h-2.5 rounded-full bg-red-500 mr-1"></span>
+                        Quarantined</span>
+                </div>
+            </div>
+            <div id="mesh-graph-container"
+                class="w-full h-full bg-darkbg border border-gray-800 rounded-lg flex items-center justify-center relative overflow-hidden">
+                <svg id="mesh-svg" class="w-full h-full"></svg>
+                <p id="empty-mesh-msg" class="text-gray-500 text-sm absolute">Register microservices using the test
+                    playground below</p>
+            </div>
+        </div>
+
+        <!-- Real-time Incident Feed (1 Column) -->
+        <div class="bg-cardbg border border-gray-800 rounded-xl p-5 flex flex-col h-[400px]">
+            <div class="flex items-center justify-between pb-3 border-b border-gray-800 mb-3">
+                <h2 class="text-md font-semibold text-white flex items-center">
+                    <i class="fa-solid fa-clock-rotate-left text-amber-400 mr-2"></i> Live Incident Feed
+                </h2>
+                <button onclick="fetchIncidents()" class="text-xs text-gray-400 hover:text-white">Refresh</button>
+            </div>
+            <div id="incident-feed" class="flex-1 overflow-y-auto space-y-3 text-xs pr-1">
+                <div class="text-center text-gray-500 py-12">No open incidents. Mesh is safe.</div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- End-to-End API Testing Playground Console -->
+    <div class="mx-6 mt-6 bg-cardbg border border-gray-800 rounded-xl p-6">
+        <h2 class="text-lg font-bold text-white mb-4 flex items-center">
+            <i class="fa-solid fa-terminal text-purple-400 mr-2"></i> Comprehensive API Test Console
+        </h2>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+
+            <!-- 1. Service Identity & Quarantine -->
+            <div class="bg-darkbg border border-gray-800 rounded-lg p-4 space-y-3">
+                <h3 class="text-xs font-bold text-blue-400 uppercase tracking-wider">1. Service Identity Management</h3>
+                <div>
+                    <label class="block text-[11px] text-gray-400 mb-1">Microservice Name</label>
+                    <input id="test-svc-name" type="text" value="payments-service"
+                        class="w-full bg-cardbg border border-gray-700 rounded p-2 text-xs text-white">
+                </div>
+                <div class="flex space-x-2 pt-1">
+                    <button onclick="apiRegisterService()"
+                        class="flex-1 bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold py-2 rounded">
+                        POST /services/register
+                    </button>
+                    <button onclick="apiBreachDemo()"
+                        class="flex-1 bg-red-900/60 hover:bg-red-800 text-red-200 text-xs font-semibold py-2 rounded border border-red-700">
+                        POST /demo/breach-attempt
+                    </button>
+                </div>
+            </div>
+
+            <!-- 2. Traffic Ingestion (Normal vs Lateral Movement) -->
+            <div class="bg-darkbg border border-gray-800 rounded-lg p-4 space-y-3">
+                <h3 class="text-xs font-bold text-amber-400 uppercase tracking-wider">2. Traffic & Anomaly Ingestion
+                </h3>
+                <div class="grid grid-cols-2 gap-2">
+                    <div>
+                        <label class="block text-[11px] text-gray-400 mb-1">Payload Size (Bytes)</label>
+                        <input id="test-payload-bytes" type="number" value="15000"
+                            class="w-full bg-cardbg border border-gray-700 rounded p-2 text-xs text-white">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] text-gray-400 mb-1">Hour of Day (0-23)</label>
+                        <input id="test-hour" type="number" value="3"
+                            class="w-full bg-cardbg border border-gray-700 rounded p-2 text-xs text-white">
+                    </div>
+                </div>
+                <div class="flex space-x-2 pt-1">
+                    <button onclick="apiIngestTraffic(false)"
+                        class="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold py-2 rounded">
+                        Ingest Normal Traffic
+                    </button>
+                    <button onclick="apiIngestTraffic(true)"
+                        class="flex-1 bg-amber-600 hover:bg-amber-500 text-white text-xs font-semibold py-2 rounded">
+                        Inject Lateral Attack
+                    </button>
+                </div>
+            </div>
+
+            <!-- 3. Signed Policy Engine -->
+            <div class="bg-darkbg border border-gray-800 rounded-lg p-4 space-y-3">
+                <h3 class="text-xs font-bold text-purple-400 uppercase tracking-wider">3. Signed Policy Management</h3>
+                <div>
+                    <label class="block text-[11px] text-gray-400 mb-1">Policy Rego Rule</label>
+                    <input id="test-rego-rule" type="text" value="package nulltrust.allow&#10;default allow = false"
+                        class="w-full bg-cardbg border border-gray-700 rounded p-2 text-xs text-white">
+                </div>
+                <div class="flex space-x-2 pt-1">
+                    <button onclick="apiCreatePolicy()"
+                        class="flex-1 bg-purple-600 hover:bg-purple-500 text-white text-xs font-semibold py-2 rounded">
+                        POST /policies
+                    </button>
+                    <button onclick="apiGeneratePolicySignature()"
+                        class="flex-1 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold py-2 rounded">
+                        Sign Policy (Ed25519)
+                    </button>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Raw JSON Response Output Console -->
+        <div class="mt-4">
+            <div class="flex items-center justify-between mb-1">
+                <span class="text-xs font-semibold text-gray-400">Live API Response Output</span>
+                <button onclick="document.getElementById('api-output-code').innerText='Ready.'"
+                    class="text-[10px] text-gray-500 hover:text-gray-300">Clear</button>
+            </div>
+            <pre id="api-output-code"
+                class="bg-darkbg border border-gray-800 rounded-lg p-3 text-emerald-400 text-xs font-mono h-32 overflow-y-auto">Ready.</pre>
+        </div>
+    </div>
+
+    <!-- JavaScript Logic -->
+    <script>
+        const API = '/v1';
+        let servicesList = [];
+        let createdPolicyId = null;
+
+        function logOutput(data) {
+            document.getElementById('api-output-code').innerText = JSON.stringify(data, null, 2);
+        }
+
+        async function fetchServices() {
+            try {
+                const res = await fetch(`${API}/services`);
+                servicesList = await res.json();
+                document.getElementById('metric-svc-count').innerText = servicesList.length;
+                renderTopology();
+            } catch (e) { console.error(e); }
+        }
+
+        async function fetchIncidents() {
+            try {
+                const res = await fetch(`${API}/incidents?status=open`);
+                const incidents = await res.json();
+                document.getElementById('metric-incidents').innerText = incidents.length;
+
+                const feed = document.getElementById('incident-feed');
+                if (incidents.length === 0) {
+                    feed.innerHTML = `<div class="text-center text-gray-500 py-12">No open incidents. Mesh is safe.</div>`;
+                    return;
+                }
+
+                feed.innerHTML = incidents.map(inc => `
+                    <div class="p-3 bg-darkbg border border-red-900/40 rounded-lg space-y-2">
+                        <div class="flex items-center justify-between text-red-400 font-bold">
+                            <span><i class="fa-solid fa-shield-virus mr-1"></i> INCIDENT</span>
+                            <span class="text-[10px] text-gray-400">${new Date(inc.opened_at).toLocaleTimeString()}</span>
+                        </div>
+                        <p class="text-gray-300 text-[11px]">${inc.actions_taken[0] || 'Anomalous traffic detected'}</p>
+                        <div class="flex justify-end space-x-2 pt-1">
+                            <button onclick="apiActionIncident('${inc.incident_id}', 'approve')" class="px-2 py-1 rounded bg-gray-800 text-gray-300 text-[10px]">Dismiss</button>
+                            <button onclick="apiActionIncident('${inc.incident_id}', 'quarantine')" class="px-2 py-1 rounded bg-red-600 text-white font-bold text-[10px]">Quarantine</button>
+                        </div>
+                    </div>
+                `).join('');
+            } catch (e) { console.error(e); }
+        }
+
+        async function apiRegisterService() {
+            const name = document.getElementById('test-svc-name').value;
+            const res = await fetch(`${API}/services/register`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ name: name, cluster: "us-east-1", namespace: "production" })
+            });
+            const data = await res.json();
+            logOutput(data);
+            fetchServices();
+        }
+
+        async function apiBreachDemo() {
+            const res = await fetch(`${API}/demo/breach-attempt`, { method: 'POST' });
+            const data = await res.json();
+            logOutput(data);
+            fetchIncidents();
+        }
+
+        async function apiIngestTraffic(isAttack) {
+            if (servicesList.length < 2) {
+                alert("Please register at least 2 services first using 'POST /services/register'!");
+                return;
+            }
+            const payload = {
+                source_service_id: servicesList[0].service_id,
+                dest_service_id: servicesList[1].service_id,
+                geo_origin: isAttack ? "UNKNOWN" : "US",
+                payload_size_bytes: isAttack ? parseInt(document.getElementById('test-payload-bytes').value) : 500,
+                hour_of_day: isAttack ? parseInt(document.getElementById('test-hour').value) : 14,
+                call_frequency: isAttack ? 500 : 20
+            };
+
+            const res = await fetch(`${API}/events/ingest`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+            const data = await res.json();
+            logOutput(data);
+            fetchIncidents();
+            fetchServices();
+        }
+
+        async function apiCreatePolicy() {
+            const rego = document.getElementById('test-rego-rule').value;
+            const res = await fetch(`${API}/policies`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ name: "time-window-policy", rego_source: rego, conditions: ["time_window"] })
+            });
+            const data = await res.json();
+            createdPolicyId = data.policy_id;
+            logOutput(data);
+        }
+
+        async function apiGeneratePolicySignature() {
+            const rego = document.getElementById('test-rego-rule').value;
+            const res = await fetch(`${API}/policies/generate-keys-and-sign`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ rego_source: rego })
+            });
+            const data = await res.json();
+            logOutput(data);
+        }
+
+        async function apiActionIncident(id, act) {
+            const res = await fetch(`${API}/incidents/${id}/action`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ action: act })
+            });
+            const data = await res.json();
+            logOutput(data);
+            fetchIncidents();
+            fetchServices();
+        }
+
+        function renderTopology() {
+            const svg = d3.select("#mesh-svg");
+            svg.selectAll("*").remove();
+
+            if (servicesList.length === 0) {
+                document.getElementById('empty-mesh-msg').classList.remove('hidden');
+                return;
+            }
+            document.getElementById('empty-mesh-msg').classList.add('hidden');
+
+            const width = document.getElementById('mesh-graph-container').clientWidth;
+            const height = document.getElementById('mesh-graph-container').clientHeight;
+
+            const nodes = servicesList.map(s => ({ id: s.service_id, name: s.name, status: s.status }));
+
+            const simulation = d3.forceSimulation(nodes)
+                .force("charge", d3.forceManyBody().strength(-150))
+                .force("center", d3.forceCenter(width / 2, height / 2))
+                .force("collision", d3.forceCollide().radius(40));
+
+            const node = svg.append("g")
+                .selectAll("g")
+                .data(nodes)
+                .enter().append("g");
+
+            node.append("circle")
+                .attr("r", 18)
+                .attr("fill", d => d.status === 'quarantined' ? '#EF4444' : '#10B981')
+                .attr("stroke", "#1E293B")
+                .attr("stroke-width", 3);
+
+            node.append("text")
+                .text(d => d.name)
+                .attr("x", 0)
+                .attr("y", 30)
+                .attr("text-anchor", "middle")
+                .attr("fill", "#94A3B8")
+                .attr("font-size", "10px");
+
+            simulation.on("tick", () => {
+                node.attr("transform", d => `translate(${Math.max(20, Math.min(width - 20, d.x))},${Math.max(20, Math.min(height - 20, d.y))})`);
+            });
+        }
+
+        // Initialize
+        fetchServices();
+        fetchIncidents();
+    </script>
+</body>
+
+</html>
