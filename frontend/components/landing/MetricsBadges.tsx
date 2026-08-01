@@ -10,10 +10,10 @@ interface Metric {
 }
 
 const METRICS: Metric[] = [
-  { value: '≤15ms',  label: 'Proxy Overhead (P95)', description: 'Per-hop latency under adversarial load (50–1000 RPS), cache-hit and cache-miss paths measured separately', color: '#059669' },
-  { value: '>90%',   label: 'Detection Rate', description: 'Lateral movement attacks detected on simulated scenarios including graph-based topology violations', color: '#C41E3A' },
-  { value: '100%',   label: 'Token Robustness', description: 'Rejection rate of expired, replayed, or malformed tokens — zero false negatives on adversarial inputs', color: '#C41E3A' },
-  { value: '<5%',    label: 'False Positive Rate', description: 'Block decisions on legitimate baseline traffic — tuned to minimize operational noise', color: '#D97706' },
+  { value: '≤15ms',  label: 'Proxy Overhead (P95)', description: 'Per-hop latency under adversarial load (50–1000 RPS), cache-hit vs miss measured separately', color: '#059669' },
+  { value: '>90%',   label: 'Detection Rate', description: 'Lateral movement attacks detected on simulated scenarios including graph topology violations', color: '#C41E3A' },
+  { value: '100%',   label: 'Token Robustness', description: 'Rejection rate of expired, replayed, or malformed tokens — zero false negatives', color: '#C41E3A' },
+  { value: '<5%',    label: 'False Positive Rate', description: 'Block decisions on legitimate baseline traffic — tuned to minimize operational noise', color: '#B7791F' },
 ];
 
 export function MetricsBadges() {
@@ -30,12 +30,12 @@ export function MetricsBadges() {
   }, []);
 
   return (
-    <section id="metrics" className="py-20 bg-white border-y border-gray-100">
+    <section id="metrics" className="py-28 bg-white border-b border-[#E8E8E3]">
       <div className="max-w-7xl mx-auto px-6">
-        <div className="text-center mb-12">
-          <span className="text-xs font-bold tracking-widest uppercase text-[#C41E3A]">Evaluation Metrics</span>
-          <h2 className="text-3xl font-black text-[#111827] mt-3">
-            Numbers that matter to judges.
+        <div className="text-center mb-16">
+          <span className="text-xs font-bold tracking-widest uppercase text-[#C41E3A]">Evaluation Criteria</span>
+          <h2 className="text-h1 text-[#111111] mt-3">
+            Numbers that matter.
           </h2>
         </div>
 
@@ -43,27 +43,24 @@ export function MetricsBadges() {
           {METRICS.map(({ value, label, description, color }, i) => (
             <div
               key={label}
-              className="rounded-2xl border border-gray-200 bg-white p-6 text-center hover:shadow-lg transition-all duration-300 hover:-translate-y-1"
+              className="rounded-2xl border border-[#E8E8E3] bg-[#F7F7F4] p-7 text-center hover:bg-white hover:shadow-md transition-all duration-300 hover:-translate-y-0.5"
               style={{
-                animationDelay: `${i * 100}ms`,
                 opacity: visible ? 1 : 0,
                 transform: visible ? 'translateY(0)' : 'translateY(16px)',
                 transition: `opacity 0.5s ease ${i * 100}ms, transform 0.5s ease ${i * 100}ms`,
               }}
             >
-              {/* Badge dot */}
-              <div className="w-3 h-3 rounded-full mx-auto mb-4" style={{ backgroundColor: color }} />
-
-              <p className="text-4xl font-black mb-2" style={{ color }}>{value}</p>
-              <p className="text-sm font-bold text-[#111827] mb-3">{label}</p>
-              <p className="text-xs text-[#6B7280] leading-relaxed">{description}</p>
+              <div className="w-2.5 h-2.5 rounded-full mx-auto mb-4" style={{ backgroundColor: color }} />
+              <p className="text-4xl font-black mb-2 tracking-tight tabular-nums" style={{ color }}>{value}</p>
+              <p className="text-sm font-bold text-[#111111] mb-2">{label}</p>
+              <p className="text-xs text-[#6F6F6A] leading-relaxed">{description}</p>
             </div>
           ))}
         </div>
 
         {/* Differentiators row */}
-        <div className="mt-16 rounded-2xl bg-[#F3F4F6] border border-gray-200 p-8">
-          <p className="text-center text-sm font-bold text-[#6B7280] uppercase tracking-wider mb-6">Key Differentiators</p>
+        <div className="mt-16 rounded-2xl bg-[#F7F7F4] border border-[#E8E8E3] p-8">
+          <p className="text-center text-xs font-bold text-[#6F6F6A] uppercase tracking-wider mb-6">Key Technical Differentiators</p>
           <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 text-center">
             {[
               { icon: '🔑', text: 'De-privileged identity registry\n(inspired by Mazu model)' },
@@ -71,9 +68,9 @@ export function MetricsBadges() {
               { icon: '🔏', text: 'Ed25519-signed policies\n(asymmetric, not shared-secret)' },
               { icon: '🗺️', text: 'Graph-based lateral\nmovement detection' },
             ].map(({ icon, text }) => (
-              <div key={text} className="p-4 rounded-xl bg-white border border-gray-100">
+              <div key={text} className="p-4 rounded-xl bg-white border border-[#E8E8E3] shadow-sm">
                 <p className="text-2xl mb-2">{icon}</p>
-                <p className="text-xs text-[#6B7280] whitespace-pre-line font-medium">{text}</p>
+                <p className="text-xs text-[#6F6F6A] whitespace-pre-line font-medium leading-relaxed">{text}</p>
               </div>
             ))}
           </div>

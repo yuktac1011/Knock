@@ -1,101 +1,99 @@
 import Link from 'next/link';
+import { Button } from '@/components/ui';
 
 export function DashboardTeaser() {
   return (
-    <section className="py-24 bg-white">
+    <section className="py-28 bg-white border-b border-[#E5E7EB]">
       <div className="max-w-7xl mx-auto px-6">
-        <div className="text-center mb-12">
-          <span className="text-xs font-bold tracking-widest uppercase text-[#C41E3A]">Live Dashboard</span>
-          <h2 className="text-4xl font-black text-[#111827] mt-3 mb-4">
+        <div className="text-center mb-16 max-w-2xl mx-auto">
+          <span className="text-xs font-bold tracking-widest uppercase text-[#C41E3A]">Product Experience</span>
+          <h2 className="text-h1 text-[#111827] mt-3 mb-4">
             Real-time visibility into every decision.
           </h2>
-          <p className="text-lg text-[#6B7280] max-w-2xl mx-auto">
+          <p className="text-lg text-[#6B7280]">
             See the service mesh graph update live as attacks are detected, blocked, and quarantined — all within 1 second of the event.
           </p>
         </div>
 
-        {/* Dashboard Preview Card */}
-        <div className="relative rounded-2xl overflow-hidden border border-gray-200 shadow-2xl bg-[#0F1117]">
-          {/* Simulated dashboard header */}
-          <div className="flex items-center gap-3 px-5 py-3 bg-[#0F1117] border-b border-[#2D3148]">
+        {/* Dashboard Teaser Card */}
+        <div className="relative rounded-2xl overflow-hidden border border-[#2D3148] shadow-2xl bg-[#0F1117]">
+          {/* Header */}
+          <div className="flex items-center gap-3 px-5 py-3.5 bg-[#0F1117] border-b border-[#2D3148]">
             <div className="flex gap-1.5">
-              <span className="w-3 h-3 rounded-full bg-red-500" />
-              <span className="w-3 h-3 rounded-full bg-yellow-500" />
-              <span className="w-3 h-3 rounded-full bg-green-500" />
+              <span className="w-3 h-3 rounded-full bg-red-500/80" />
+              <span className="w-3 h-3 rounded-full bg-yellow-500/80" />
+              <span className="w-3 h-3 rounded-full bg-green-500/80" />
             </div>
-            <span className="text-xs text-gray-500 font-mono ml-2">nulltrust.local/dashboard</span>
-            <span className="ml-auto flex items-center gap-1.5 text-xs text-emerald-400">
+            <span className="text-xs text-gray-400 font-mono ml-2">nulltrust.local/dashboard</span>
+            <span className="ml-auto flex items-center gap-1.5 text-xs text-emerald-400 font-medium">
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-live-blink" />
-              Live
+              Live Demo Mode
             </span>
           </div>
 
-          {/* Simulated dashboard content */}
+          {/* Body content */}
           <div className="p-6 grid grid-cols-3 gap-4 min-h-[320px]">
-            {/* Metric tiles */}
             <div className="col-span-3 grid grid-cols-4 gap-3">
               {[
-                { label: 'P95 Latency', value: '11.8ms', color: '#059669' },
+                { label: 'P95 Latency',    value: '11.8ms', color: '#059669' },
                 { label: 'Detection Rate', value: '94.2%', color: '#059669' },
-                { label: 'Active Services', value: '5', color: '#F9FAFB' },
-                { label: 'Blocked Today', value: '341', color: '#C41E3A' },
+                { label: 'Active Services',value: '5',      color: '#F9FAFB' },
+                { label: 'Blocked Today',  value: '341',    color: '#C41E3A' },
               ].map(({ label, value, color }) => (
                 <div key={label} className="rounded-xl bg-[#1A1D27] border border-[#2D3148] p-4">
-                  <p className="text-xs text-gray-500 mb-2">{label}</p>
-                  <p className="text-2xl font-black" style={{ color }}>{value}</p>
+                  <p className="text-[10px] text-gray-400 uppercase tracking-wider font-semibold mb-1">{label}</p>
+                  <p className="text-2xl font-black tabular-nums tracking-tight" style={{ color }}>{value}</p>
                 </div>
               ))}
             </div>
 
-            {/* Graph area */}
+            {/* Mini graph representation */}
             <div className="col-span-2 rounded-xl bg-[#1A1D27] border border-[#2D3148] p-4 flex items-center justify-center relative overflow-hidden" style={{ minHeight: 180 }}>
               <MiniGraph />
               <div className="absolute top-3 left-4 text-xs text-gray-400 font-semibold">Live Traffic Graph</div>
             </div>
 
-            {/* Decision feed */}
+            {/* Mini decision feed */}
             <div className="rounded-xl bg-[#1A1D27] border border-[#2D3148] p-4">
               <p className="text-xs text-gray-400 font-semibold mb-3">Decision Feed</p>
               <div className="space-y-2">
                 {[
-                  { src: 'order', tgt: 'payment', v: 'ALLOW',   ms: '5.2ms' },
-                  { src: 'inventory', tgt: 'auth', v: 'BLOCK',   ms: '13.1ms' },
-                  { src: 'auth', tgt: 'order',   v: 'ALLOW',   ms: '4.8ms' },
-                  { src: 'payment', tgt: 'notify', v: 'FLAGGED', ms: '9.3ms' },
+                  { src: 'order',     tgt: 'payment', v: 'ALLOW',   ms: '5.2ms' },
+                  { src: 'inventory', tgt: 'auth',    v: 'BLOCK',   ms: '13.1ms' },
+                  { src: 'auth',      tgt: 'order',   v: 'ALLOW',   ms: '4.8ms' },
+                  { src: 'payment',   tgt: 'notify',  v: 'FLAGGED', ms: '9.3ms' },
                 ].map(({ src, tgt, v, ms }) => (
                   <div key={`${src}-${tgt}`} className="flex items-center justify-between">
                     <div className="flex items-center gap-1.5 min-w-0">
                       <span className={`shrink-0 px-1.5 py-0.5 rounded text-[9px] font-bold ${
-                        v === 'ALLOW' ? 'bg-emerald-900/60 text-emerald-400' :
-                        v === 'BLOCK' ? 'bg-red-900/60 text-red-400' :
-                        'bg-amber-900/60 text-amber-400'
+                        v === 'ALLOW' ? 'bg-emerald-950/60 text-emerald-400 border border-emerald-800/40' :
+                        v === 'BLOCK' ? 'bg-red-950/60 text-red-400 border border-red-800/40' :
+                        'bg-amber-950/60 text-amber-400 border border-amber-800/40'
                       }`}>{v}</span>
                       <span className="text-[10px] text-gray-400 truncate">{src}→{tgt}</span>
                     </div>
-                    <span className="text-[10px] text-gray-600 ml-2">{ms}</span>
+                    <span className="text-[10px] text-gray-500 font-mono ml-2">{ms}</span>
                   </div>
                 ))}
               </div>
             </div>
           </div>
 
-          {/* Overlay CTA */}
+          {/* Hover CTA Overlay */}
           <div className="absolute inset-0 flex items-center justify-center bg-black/40 backdrop-blur-[2px] opacity-0 hover:opacity-100 transition-opacity duration-300">
-            <Link
-              href="/dashboard"
-              id="dashboard-teaser-btn"
-              className="flex items-center gap-3 px-8 py-4 rounded-xl bg-[#C41E3A] text-white font-bold text-lg shadow-2xl hover:bg-[#9F1239] transition-colors"
-            >
-              <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" />
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-              </svg>
-              Open Live Dashboard
+            <Link href="/dashboard" id="dashboard-teaser-btn">
+              <Button variant="primary" size="lg" className="shadow-2xl">
+                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" />
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+                Open Live Dashboard
+              </Button>
             </Link>
           </div>
         </div>
 
-        <p className="text-center text-sm text-gray-400 mt-4">Hover to open the live dashboard →</p>
+        <p className="text-center text-xs text-[#6B7280] font-medium mt-4">Hover over preview to launch the live SOC dashboard →</p>
       </div>
     </section>
   );

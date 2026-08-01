@@ -113,6 +113,7 @@ const BLOCK_REASONS = [
 ];
 
 export function generateIncidents(count = 20): Incident[] {
+  const now = Date.now();
   return Array.from({ length: count }, (_, i) => {
     const src = DEMO_SERVICES[i % DEMO_SERVICES.length];
     const tgt = DEMO_SERVICES[(i + 2) % DEMO_SERVICES.length];
@@ -121,7 +122,7 @@ export function generateIncidents(count = 20): Incident[] {
     const verdict: Verdict = isBlock ? 'BLOCK' : isFlag ? 'FLAGGED' : 'ALLOW';
     const severity: IncidentSeverity = isBlock ? 'critical' : isFlag ? 'high' : 'low';
     return {
-      id: `inc-${1000 + i}`,
+      id: `inc-${now}-${i}-${Math.random().toString(36).slice(2, 6)}`,
       timestamp: pastISO(i * 3),
       severity,
       sourceService: src.name,
@@ -139,6 +140,7 @@ export function generateIncidents(count = 20): Incident[] {
 
 // ── Decision Feed ──
 export function generateDecisions(count = 50): DecisionEvent[] {
+  const now = Date.now();
   return Array.from({ length: count }, (_, i) => {
     const src = DEMO_SERVICES[i % DEMO_SERVICES.length];
     const tgt = DEMO_SERVICES[(i + 1) % DEMO_SERVICES.length];
@@ -147,7 +149,7 @@ export function generateDecisions(count = 50): DecisionEvent[] {
     const isFlag  = i % 5 === 0;
     const verdict: Verdict = isBlock ? 'BLOCK' : isFlag ? 'FLAGGED' : 'ALLOW';
     return {
-      id: `dec-${2000 + i}`,
+      id: `dec-${now}-${i}-${Math.random().toString(36).slice(2, 6)}`,
       timestamp: pastISO(i * 0.1),
       sourceService: src.name,
       targetService: tgt.name,
@@ -314,16 +316,12 @@ export function generateMeshHealth(): MeshHealthMetrics {
   };
 }
 
-// ── Mock WebSocket Event Stream ──
-const EVENT_POOL: WSEvent[] = [
-  { type: 'DECISION', payload: generateDecisions(1)[0] },
-  { type: 'INCIDENT', payload: generateIncidents(1)[0] },
-  { type: 'TRUST_SCORE_UPDATE', payload: { serviceId: 'payment-svc', score: 0.58, state: 'flagged' } },
-  { type: 'METRICS', payload: generateLatencyMetrics() },
-];
-
 export function getNextMockEvent(index: number): WSEvent {
-  return EVENT_POOL[index % EVENT_POOL.length];
+  const mod = index % 4;
+  if (mod === 0) return { type: 'DECISION', payload: generateDecisions(1)[0] };
+  if (mod === 1) return { type: 'INCIDENT', payload: generateIncidents(1)[0] };
+  if (mod === 2) return { type: 'TRUST_SCORE_UPDATE', payload: { serviceId: 'payment-svc', score: 0.58, state: 'flagged' } };
+  return { type: 'METRICS', payload: generateLatencyMetrics() };
 }
 
 // ── Helpers ──

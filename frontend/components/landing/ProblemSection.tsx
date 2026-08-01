@@ -1,41 +1,40 @@
 export function ProblemSection() {
   return (
-    <section id="problem" className="py-24 bg-[#F3F4F6]">
+    <section id="problem" className="py-28 bg-[#F7F7F4] border-b border-[#E8E8E3]">
       <div className="max-w-7xl mx-auto px-6">
-        <div className="text-center mb-16">
-          <span className="text-xs font-bold tracking-widest uppercase text-[#C41E3A]">The Problem</span>
-          <h2 className="text-4xl font-black text-[#111827] mt-3 mb-4">
-            Perimeter security stops at the edge.
-            <br />
-            <span className="text-[#C41E3A]">Attackers don't.</span>
+        <div className="text-center mb-20 max-w-3xl mx-auto">
+          <span className="text-xs font-bold tracking-widest uppercase text-[#C41E3A]">The Security Problem</span>
+          <h2 className="text-h1 text-[#111111] mt-3 mb-5">
+            Perimeter security stops at the edge.<br />
+            <span className="text-[#C41E3A]">Attackers pivot internally.</span>
           </h2>
-          <p className="text-lg text-[#6B7280] max-w-2xl mx-auto">
+          <p className="text-lg text-[#6F6F6A] leading-relaxed font-normal">
             Once a single edge service is compromised in a microservices environment,
             lateral movement is trivially easy — internal APIs implicitly trust each other.
           </p>
         </div>
 
         <div className="grid lg:grid-cols-2 gap-12 items-center">
-          {/* Attack path diagram */}
-          <div className="rounded-2xl bg-white border border-gray-200 p-8 shadow-sm">
-            <p className="text-xs font-semibold text-[#C41E3A] uppercase tracking-wider mb-6">Attack Path — Without Zero Trust</p>
+          {/* Attack path diagram - Crisp white Mercury card */}
+          <div className="rounded-2xl bg-white border border-[#E8E8E3] p-8 shadow-sm">
+            <p className="text-xs font-bold text-[#C41E3A] uppercase tracking-wider mb-6">Unprotected Service Mesh — Attack Flow</p>
             <div className="space-y-4">
               {[
-                { step: '1', node: 'Edge Service', desc: 'Attacker compromises a single exposed service', color: 'bg-red-100 border-red-200 text-red-800', arrow: true },
-                { step: '2', node: 'Auth Service', desc: 'Pivots freely — internal traffic is implicitly trusted', color: 'bg-orange-100 border-orange-200 text-orange-800', arrow: true },
-                { step: '3', node: 'Payment Service', desc: 'No verification. No logging. Free lateral movement.', color: 'bg-red-100 border-red-200 text-red-800', arrow: true },
-                { step: '4', node: 'Database', desc: 'Exfiltrates data — attack undetected for days', color: 'bg-red-200 border-red-300 text-red-900', arrow: false },
+                { step: '1', node: 'Edge Service', desc: 'Attacker compromises a single exposed service', color: 'bg-red-50 border-red-200 text-red-900', arrow: true },
+                { step: '2', node: 'Auth Service', desc: 'Pivots freely — internal traffic is implicitly trusted', color: 'bg-amber-50 border-amber-200 text-amber-900', arrow: true },
+                { step: '3', node: 'Payment Service', desc: 'No verification. No logging. Free lateral movement.', color: 'bg-red-50 border-red-200 text-red-900', arrow: true },
+                { step: '4', node: 'Database', desc: 'Exfiltrates data — attack undetected for days', color: 'bg-red-100 border-red-300 text-red-950', arrow: false },
               ].map(({ step, node, desc, color, arrow }) => (
                 <div key={step}>
                   <div className={`flex items-center gap-4 p-4 rounded-xl border ${color}`}>
-                    <span className="w-8 h-8 rounded-full bg-white/70 flex items-center justify-center text-sm font-black shrink-0">{step}</span>
+                    <span className="w-7 h-7 rounded-full bg-white/90 flex items-center justify-center text-xs font-black shrink-0">{step}</span>
                     <div>
-                      <p className="font-semibold text-sm">{node}</p>
-                      <p className="text-xs opacity-80">{desc}</p>
+                      <p className="font-bold text-sm">{node}</p>
+                      <p className="text-xs opacity-90 mt-0.5">{desc}</p>
                     </div>
                   </div>
                   {arrow && (
-                    <div className="flex justify-center my-1 text-red-400 text-xl">↓</div>
+                    <div className="flex justify-center my-1 text-red-400 text-base">↓</div>
                   )}
                 </div>
               ))}
@@ -67,10 +66,10 @@ export function ProblemSection() {
               },
             ].map(({ icon, title, body }) => (
               <div key={title} className="flex gap-5">
-                <span className="text-3xl shrink-0">{icon}</span>
+                <span className="text-2xl shrink-0 p-2.5 rounded-xl bg-white border border-[#E8E8E3] shadow-sm">{icon}</span>
                 <div>
-                  <h3 className="text-base font-bold text-[#111827] mb-1">{title}</h3>
-                  <p className="text-sm text-[#6B7280] leading-relaxed">{body}</p>
+                  <h3 className="text-base font-bold text-[#111111] mb-1">{title}</h3>
+                  <p className="text-sm text-[#6F6F6A] leading-relaxed">{body}</p>
                 </div>
               </div>
             ))}

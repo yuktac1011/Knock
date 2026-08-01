@@ -84,9 +84,9 @@ export function DecisionFeed({ decisions, maxItems = 80 }: DecisionFeedProps) {
         {filtered.length === 0 ? (
           <div className="flex items-center justify-center h-32 text-sm text-gray-600">No events yet…</div>
         ) : (
-          filtered.map((d) => (
+          filtered.map((d, index) => (
             <div
-              key={d.id}
+              key={`${d.id}-${index}`}
               className={clsx(
                 'flex items-start gap-3 px-4 py-2.5 border-b border-[#252836] border-l-2 hover:bg-[#252836]/60 transition-colors',
                 BORDER_COLOR[d.verdict] ?? 'border-l-gray-600',

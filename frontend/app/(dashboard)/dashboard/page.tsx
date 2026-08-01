@@ -159,7 +159,7 @@ export default function DashboardPage() {
         <div className="rounded-xl border border-[#2D3148] bg-[#1A1D27] p-4">
           <div className="flex items-center justify-between mb-4">
             <h2 className="text-xs font-semibold text-gray-300">Recent Incidents</h2>
-            <a href="/dashboard/incidents" className="text-xs text-[#C41E3A] hover:underline">View all →</a>
+            <a href="/incidents" className="text-xs text-[#C41E3A] hover:underline">View all →</a>
           </div>
           <div className="space-y-2">
             {incidents.slice(0, 5).map(inc => (

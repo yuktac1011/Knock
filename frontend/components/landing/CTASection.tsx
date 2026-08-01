@@ -2,24 +2,24 @@ import Link from 'next/link';
 
 export function CTASection() {
   return (
-    <section className="py-24 bg-[#C41E3A] relative overflow-hidden">
-      {/* Background pattern */}
-      <div className="absolute inset-0 opacity-10">
+    <section className="py-28 bg-[#C41E3A] relative overflow-hidden text-white">
+      {/* Abstract geometric circle background */}
+      <div className="absolute inset-0 opacity-10 pointer-events-none">
         <svg className="w-full h-full" viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice">
-          {Array.from({ length: 6 }, (_, i) =>
-            Array.from({ length: 8 }, (_, j) => (
-              <circle key={`${i}-${j}`} cx={i * 70} cy={j * 55} r="40"
-                fill="none" stroke="white" strokeWidth="0.5" />
+          {Array.from({ length: 5 }, (_, i) =>
+            Array.from({ length: 7 }, (_, j) => (
+              <circle key={`${i}-${j}`} cx={i * 80} cy={j * 60} r="45"
+                fill="none" stroke="white" strokeWidth="0.75" />
             ))
           )}
         </svg>
       </div>
 
       <div className="relative max-w-4xl mx-auto px-6 text-center">
-        <h2 className="text-5xl font-black text-white mb-6 leading-tight">
+        <h2 className="text-display-lg font-black mb-6">
           See zero-trust in action.<br />No setup required.
         </h2>
-        <p className="text-xl text-red-100 mb-10 max-w-2xl mx-auto">
+        <p className="text-xl text-red-100 mb-10 max-w-2xl mx-auto font-normal leading-relaxed">
           The live dashboard runs on synthetic traffic out of the box.
           Trigger lateral movement attacks, watch the graph go red, and quarantine services — all in your browser.
         </p>
