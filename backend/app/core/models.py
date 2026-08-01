@@ -56,8 +56,9 @@ class IdentityAuditLog(Base):
     __tablename__ = "identity_audit_logs"
 
     log_id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    service_id = Column(UUID(as_uuid=True), ForeignKey("service_identities.service_id", ondelete="CASCADE"), nullable=False)
-    event_type = Column(String(64), nullable=False) # issued, rotated, revoked, quarantined
+    # Changed nullable=False -> nullable=True to allow logging unauthorized attempts from unknown identities
+    service_id = Column(UUID(as_uuid=True), ForeignKey("service_identities.service_id", ondelete="CASCADE"), nullable=True)
+    event_type = Column(String(64), nullable=False) # issued, rotated, revoked, quarantined, breach_attempt_rejected
     timestamp = Column(DateTime, default=datetime.utcnow, index=True)
     actor = Column(String(128), default="system")
 

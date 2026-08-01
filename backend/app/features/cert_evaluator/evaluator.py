@@ -150,12 +150,10 @@ class IdentityRegistryService:
         Triggers the live breach attempt demo (REQ-3.9.1 / ARCHITECTURE §4.1).
         Attempts to forge identity for an unregistered service without private key material.
         """
-        unregistered_id = uuid.uuid4()
-        
-        # Write rejected attempt to audit log
+        # Log rejected breach attempt without requiring a registered foreign key
         audit_entry = IdentityAuditLog(
             log_id=uuid.uuid4(),
-            service_id=unregistered_id,
+            service_id=None,  # Unregistered identity attempt
             event_type="breach_attempt_rejected",
             actor="attacker_unauthorized"
         )
