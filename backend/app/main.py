@@ -13,12 +13,18 @@ from app.features.cert_evaluator.router import router as cert_evaluator_router
 from app.features.policy_engine.router import router as policy_router
 from app.features.anomaly_detector.router import router as anomaly_router
 from app.features.metrics.router import router as metrics_router
+from app.features.trust_momentum.router import router as trust_momentum_router
+from app.features.cadence_fingerprint.router import router as cadence_router
+
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
         await conn.execute(text("ALTER TABLE identity_audit_logs ALTER COLUMN service_id DROP NOT NULL;"))
+        await conn.execute(text("ALTER TABLE trust_score_records ADD COLUMN IF NOT EXISTS velocity FLOAT DEFAULT 0.0;"))
+        await conn.execute(text("ALTER TABLE trust_score_records ADD COLUMN IF NOT EXISTS damping_factor FLOAT DEFAULT 0.85;"))
+        await conn.execute(text("ALTER TABLE trust_score_records ADD COLUMN IF NOT EXISTS spring_constant FLOAT DEFAULT 0.12;"))
     yield
     await engine.dispose()
 
@@ -57,6 +63,8 @@ app.include_router(cert_evaluator_router, prefix=settings.API_V1_STR)
 app.include_router(policy_router, prefix=settings.API_V1_STR)
 app.include_router(anomaly_router, prefix=settings.API_V1_STR)
 app.include_router(metrics_router, prefix=settings.API_V1_STR)
+app.include_router(trust_momentum_router, prefix=settings.API_V1_STR)
+app.include_router(cadence_router, prefix=settings.API_V1_STR)
 
 # Mount Static Files Directory
 static_dir = os.path.join(os.path.dirname(__file__), "static")
