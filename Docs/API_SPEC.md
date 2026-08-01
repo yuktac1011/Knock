@@ -1,6 +1,6 @@
-# API Specification — SentinelMesh Control-Plane API
+# API Specification — NullTrust Control-Plane API
 
-Base URL: `https://api.sentinelmesh.local/v1`
+Base URL: `https://api.nulltrust.local/v1`
 Auth: `Authorization: Bearer <JWT>` (human users — dashboard/mobile). Service-to-service auth uses separate SVID/mTLS, not this API.
 
 ---
@@ -51,7 +51,7 @@ Create a new policy.
 ```json
 {
   "name": "business-hours-only-payments-access",
-  "rego_source": "package sentinelmesh...",
+  "rego_source": "package nulltrust...",
   "conditions": ["time_window", "geo_allowlist"]
 }
 ```

@@ -1,14 +1,14 @@
-# Software Requirements Specification (SRS) — SentinelMesh
+# Software Requirements Specification (SRS) — NullTrust
 
 *(Structured per IEEE 830 conventions, condensed for hackathon scope)*
 
 ## 1. Introduction
 
 ### 1.1 Purpose
-Specifies functional and technical requirements for SentinelMesh, a zero-trust access control system for decentralized microservice APIs.
+Specifies functional and technical requirements for NullTrust, a zero-trust access control system for decentralized microservice APIs.
 
 ### 1.2 Scope
-SentinelMesh consists of: a proxy sidecar, a policy engine, a behavioral anomaly service, a control-plane API, a web dashboard, and a mobile companion app. It intercepts inter-service traffic, enforces cryptographic identity, evaluates contextual policy, and provides real-time visibility and response tooling.
+NullTrust consists of: a proxy sidecar, a policy engine, a behavioral anomaly service, a control-plane API, a web dashboard, and a mobile companion app. It intercepts inter-service traffic, enforces cryptographic identity, evaluates contextual policy, and provides real-time visibility and response tooling.
 
 ### 1.3 Definitions
 
@@ -28,7 +28,7 @@ SentinelMesh consists of: a proxy sidecar, a policy engine, a behavioral anomaly
 ## 2. Overall Description
 
 ### 2.1 Product Perspective
-SentinelMesh is a new, standalone system, architecturally inspired by service mesh patterns (Istio/Linkerd) but scoped to be lighter-weight and faster to adopt.
+NullTrust is a new, standalone system, architecturally inspired by service mesh patterns (Istio/Linkerd) but scoped to be lighter-weight and faster to adopt.
 
 ### 2.2 Product Functions (summary)
 - Identity issuance & verification

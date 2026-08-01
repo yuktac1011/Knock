@@ -1,7 +1,7 @@
-# Design & Data Requirements Document (DRD) — SentinelMesh
+# Design & Data Requirements Document (DRD) — NullTrust
 
 ## 1. Purpose
-Defines the data model, storage design, and UI/UX design requirements underpinning SentinelMesh — bridges the PRD/SRS ("what/why") to the implementation ("how the data and interfaces are shaped").
+Defines the data model, storage design, and UI/UX design requirements underpinning NullTrust — bridges the PRD/SRS ("what/why") to the implementation ("how the data and interfaces are shaped").
 
 ## 2. Data Model
 

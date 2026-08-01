@@ -1,7 +1,7 @@
-# Product Requirements Document (PRD) — SentinelMesh
+# Product Requirements Document (PRD) — NullTrust
 
 ## 1. Purpose
-Define what SentinelMesh must do, for whom, and why — as the single source of truth for scope during the hackathon build and beyond.
+Define what NullTrust must do, for whom, and why — as the single source of truth for scope during the hackathon build and beyond.
 
 ## 2. Problem Statement
 Enterprises running distributed microservices across multi-cloud environments have no reliable way to prevent lateral movement once an edge service is compromised. Perimeter security stops at the edge; internal API traffic is implicitly trusted. Attackers exploit this gap to move freely and exfiltrate data from backend systems.

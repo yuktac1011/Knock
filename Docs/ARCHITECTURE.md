@@ -1,4 +1,4 @@
-# System Architecture Document — SentinelMesh
+# System Architecture Document — NullTrust
 
 ## 1. Architectural Style
 Sidecar-based service mesh, event-driven control plane, real-time push to clients. Data plane (proxy) is decoupled from control plane (policy/dashboard) so the proxy can **fail-safe/closed** even if the control plane is temporarily unreachable — a core zero-trust requirement.
