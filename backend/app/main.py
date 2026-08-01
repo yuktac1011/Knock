@@ -1,23 +1,24 @@
 import uuid
+import os
 from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request, status
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, FileResponse
+from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
 
 from app.core.config import settings
 from app.core.database import engine, Base
 from app.features.cert_evaluator.router import router as cert_evaluator_router
+from app.features.policy_engine.router import router as policy_router
+from app.features.anomaly_detector.router import router as anomaly_router
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # Auto-create tables on startup for development/testing
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
-        # Drop NOT NULL constraint on service_id for audit logs (allows logging unregistered breach attempts)
         await conn.execute(text("ALTER TABLE identity_audit_logs ALTER COLUMN service_id DROP NOT NULL;"))
     yield
-    # Shutdown logic if needed
     await engine.dispose()
 
 app = FastAPI(
@@ -28,7 +29,6 @@ app = FastAPI(
     lifespan=lifespan
 )
 
-# Set CORS origins
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -37,7 +37,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Custom Error Response Middleware (conforms to API_SPEC.md)
+# Custom Exception Handler
 @app.exception_handler(Exception)
 async def global_exception_handler(request: Request, exc: Exception):
     return JSONResponse(
@@ -51,13 +51,26 @@ async def global_exception_handler(request: Request, exc: Exception):
         }
     )
 
-# Include Routers
+# Mount Routers
 app.include_router(cert_evaluator_router, prefix=settings.API_V1_STR)
+app.include_router(policy_router, prefix=settings.API_V1_STR)
+app.include_router(anomaly_router, prefix=settings.API_V1_STR)
+
+# Mount Static Files Directory
+static_dir = os.path.join(os.path.dirname(__file__), "static")
+if os.path.exists(static_dir):
+    app.mount("/static", StaticFiles(directory=static_dir), name="static")
+
+@app.get("/dashboard")
+async def get_dashboard():
+    """Serves the live interactive SOC Web Dashboard."""
+    return FileResponse(os.path.join(static_dir, "index.html"))
 
 @app.get("/")
 async def root():
     return {
         "system": "NullTrust Control Plane",
         "status": "online",
+        "dashboard": "/dashboard",
         "docs": "/docs"
     }
