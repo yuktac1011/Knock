@@ -148,16 +148,19 @@ export function generateDecisions(count = 50): DecisionEvent[] {
     const isBlock = i % 7 === 0;
     const isFlag  = i % 5 === 0;
     const verdict: Verdict = isBlock ? 'BLOCK' : isFlag ? 'FLAGGED' : 'ALLOW';
+    const latencyMs = cacheHit ? 4 + (i % 7) : 11 + (i % 9);
+    const anomalyScore = isBlock ? 0.88 : isFlag ? 0.6 : 0.08 + (i % 5) * 0.02;
+
     return {
-      id: `dec-${now}-${i}-${Math.random().toString(36).slice(2, 6)}`,
+      id: `dec-${now}-${i}-${(i * 1337).toString(36)}`,
       timestamp: pastISO(i * 0.1),
       sourceService: src.name,
       targetService: tgt.name,
       verdict,
       reason: isBlock || isFlag ? BLOCK_REASONS[i % BLOCK_REASONS.length] : 'All policy conditions met; token valid',
-      latencyMs: cacheHit ? 4 + Math.random() * 6 : 11 + Math.random() * 8,
+      latencyMs,
       cacheHit,
-      anomalyScore: isBlock ? 0.88 : isFlag ? 0.6 : 0.08 + Math.random() * 0.1,
+      anomalyScore,
       trustScore: DEMO_SERVICES[i % DEMO_SERVICES.length].trustScore,
     };
   });
