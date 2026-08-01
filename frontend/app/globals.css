@@ -1,26 +1,164 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500&display=swap');
 @import "tailwindcss";
 
+/* ── NullTrust Design Tokens ── */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  /* Core palette */
+  --nt-bg:              #FFFFFF;
+  --nt-surface:         #F3F4F6;
+  --nt-surface-2:       #E5E7EB;
+  --nt-border:          #E5E7EB;
+
+  /* Primary brand */
+  --nt-primary:         #C41E3A;
+  --nt-primary-hover:   #9F1239;
+  --nt-primary-light:   #FEE2E2;
+
+  /* Semantic states */
+  --nt-success:         #059669;
+  --nt-success-light:   #D1FAE5;
+  --nt-warning:         #D97706;
+  --nt-warning-light:   #FEF3C7;
+  --nt-danger:          #C41E3A;
+  --nt-danger-light:    #FEE2E2;
+
+  /* Text */
+  --nt-text:            #111827;
+  --nt-text-muted:      #6B7280;
+  --nt-text-subtle:     #9CA3AF;
+  --nt-text-inverse:    #FFFFFF;
+
+  /* Shadows */
+  --nt-shadow-sm:       0 1px 2px 0 rgb(0 0 0 / 0.05);
+  --nt-shadow:          0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
+  --nt-shadow-lg:       0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
 }
 
+/* ── Dashboard dark theme ── */
+.dark {
+  --nt-bg:              #0F1117;
+  --nt-surface:         #1A1D27;
+  --nt-surface-2:       #252836;
+  --nt-border:          #2D3148;
+  --nt-text:            #F9FAFB;
+  --nt-text-muted:      #9CA3AF;
+  --nt-text-subtle:     #6B7280;
+  --nt-shadow:          0 1px 3px 0 rgb(0 0 0 / 0.4), 0 1px 2px -1px rgb(0 0 0 / 0.4);
+}
+
+/* ── Tailwind v4 theme override ── */
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-background: var(--nt-bg);
+  --color-foreground: var(--nt-text);
+  --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+
+  /* Expose NullTrust palette to Tailwind utilities */
+  --color-nt-primary:       #C41E3A;
+  --color-nt-primary-hover: #9F1239;
+  --color-nt-success:       #059669;
+  --color-nt-warning:       #D97706;
+  --color-nt-danger:        #C41E3A;
+  --color-nt-surface:       #F3F4F6;
+  --color-nt-border:        #E5E7EB;
+  --color-nt-text:          #111827;
+  --color-nt-muted:         #6B7280;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+/* ── Base resets ── */
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--nt-bg);
+  color: var(--nt-text);
+  font-family: 'Inter', ui-sans-serif, system-ui, sans-serif;
+  line-height: 1.6;
+}
+
+/* ── Scrollbar styling ── */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--nt-border); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: var(--nt-text-subtle); }
+
+/* ── Animation utilities ── */
+@keyframes pulse-red {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(196, 30, 58, 0); }
+  50%       { box-shadow: 0 0 0 6px rgba(196, 30, 58, 0.3); }
+}
+
+@keyframes pulse-green {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(5, 150, 105, 0); }
+  50%       { box-shadow: 0 0 0 6px rgba(5, 150, 105, 0.3); }
+}
+
+@keyframes fade-in-up {
+  from { opacity: 0; transform: translateY(20px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes fade-in {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+@keyframes slide-in-right {
+  from { opacity: 0; transform: translateX(20px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes count-up {
+  from { opacity: 0; transform: scale(0.8); }
+  to   { opacity: 1; transform: scale(1); }
+}
+
+@keyframes mesh-float {
+  0%, 100% { transform: translate(0, 0) rotate(0deg); }
+  33%       { transform: translate(-5px, -8px) rotate(1deg); }
+  66%       { transform: translate(5px, -4px) rotate(-1deg); }
+}
+
+@keyframes live-blink {
+  0%, 100% { opacity: 1; }
+  50%       { opacity: 0.3; }
+}
+
+@keyframes score-drop {
+  0%   { background-color: var(--nt-success); }
+  30%  { background-color: var(--nt-danger); }
+  100% { background-color: var(--nt-danger); }
+}
+
+.animate-fade-in-up   { animation: fade-in-up 0.6s ease both; }
+.animate-fade-in      { animation: fade-in 0.4s ease both; }
+.animate-slide-right  { animation: slide-in-right 0.5s ease both; }
+.animate-live-blink   { animation: live-blink 1.5s ease-in-out infinite; }
+.animate-mesh-float   { animation: mesh-float 8s ease-in-out infinite; }
+
+/* ── Glow variants for status ── */
+.glow-red    { animation: pulse-red 2s ease-in-out infinite; }
+.glow-green  { animation: pulse-green 2s ease-in-out infinite; }
+
+/* ── Glass card (landing page) ── */
+.glass-card {
+  background: rgba(255,255,255,0.7);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255,255,255,0.5);
+}
+
+/* ── Gradient text ── */
+.gradient-text {
+  background: linear-gradient(135deg, #C41E3A 0%, #FF6B8A 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
 }
