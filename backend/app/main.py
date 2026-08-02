@@ -15,6 +15,7 @@ from app.features.anomaly_detector.router import router as anomaly_router
 from app.features.metrics.router import router as metrics_router
 from app.features.trust_momentum.router import router as trust_momentum_router
 from app.features.cadence_fingerprint.router import router as cadence_router
+from app.features.payload_entropy.router import router as entropy_router
 
 
 @asynccontextmanager
@@ -65,6 +66,7 @@ app.include_router(anomaly_router, prefix=settings.API_V1_STR)
 app.include_router(metrics_router, prefix=settings.API_V1_STR)
 app.include_router(trust_momentum_router, prefix=settings.API_V1_STR)
 app.include_router(cadence_router, prefix=settings.API_V1_STR)
+app.include_router(entropy_router, prefix=settings.API_V1_STR)
 
 # Mount Static Files Directory
 static_dir = os.path.join(os.path.dirname(__file__), "static")
