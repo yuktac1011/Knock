@@ -1,11 +1,14 @@
 // ── Knock REST API Client ──
 
 import {
-  Service, TrafficGraphData, Incident, AuditLogEntry,
+  Service, TrustState, TrafficGraphData, Incident, AuditLogEntry,
   PolicyFile, PolicySimulationResult, ServiceIdentity,
   LatencyMetrics, MeshHealthMetrics, AttackType, AttackResult,
   ServiceRegisterPayload, EventIngestPayload, SignUtilityResponse,
-  IncidentActionPayload
+  IncidentActionPayload, TrustPhysicsStateResponse, ImpulseApplyPayload,
+  PhysicsTickResponse, CadenceRecordPayload, CadenceAnalysisResponse,
+  PayloadAnalysisRequest, PayloadAnalysisResponse, AISPayload, AISResponse,
+  GraphEdgeEvaluateResponse, MeshCallGraphResponse
 } from './types';
 
 import {
@@ -49,28 +52,48 @@ async function post<T>(path: string, body?: unknown): Promise<T> {
 // ── Services & Identity Registry (cert_evaluator) ──
 
 export async function getServices(): Promise<Service[]> {
-  return get<Service[]>('/v1/services').catch(() => DEMO_SERVICES);
+  return get<any[]>('/v1/services').then(list => list.map(item => ({
+    id: String(item.service_id || item.id || `svc-${item.name}`),
+    name: item.name,
+    spiffeId: item.spiffe_id || `spiffe://nulltrust/ns/${item.namespace || 'production'}/sa/${item.name}`,
+    cluster: item.cluster || 'us-east-1a',
+    namespace: item.namespace || 'production',
+    trustScore: typeof item.trust_score === 'number' ? item.trust_score : 1.0,
+    trustState: (item.status === 'QUARANTINED' ? 'quarantined' : (item.trust_score ?? 1.0) >= 0.8 ? 'trusted' : (item.trust_score ?? 1.0) >= 0.4 ? 'flagged' : 'blocked') as TrustState,
+    tokenExpiry: new Date(Date.now() + 60000).toISOString(),
+    lastSeen: item.created_at || new Date().toISOString(),
+    anomalyScore: 0.08,
+    isQuarantined: item.status === 'QUARANTINED',
+    callCount: 1420,
+    blockedCount: item.status === 'QUARANTINED' ? 12 : 0,
+  }))).catch(() => DEMO_SERVICES);
 }
 
 export async function registerService(payload: ServiceRegisterPayload): Promise<ServiceIdentity> {
-  return post<ServiceIdentity>('/v1/services/register', {
+  return post<any>('/v1/services/register', {
     name: payload.name,
-    cluster: payload.cluster ?? 'us-east-1',
+    cluster: payload.cluster ?? 'us-east-1a',
     namespace: payload.namespace ?? 'production',
     public_key: payload.public_key,
-  }).catch(() => {
-    const newIdent: ServiceIdentity = {
-      id: `svc-${Date.now()}`,
-      serviceId: `sid-${payload.name}`,
-      serviceName: payload.name,
-      spiffeId: `spiffe://knock/ns/${payload.namespace ?? 'production'}/sa/${payload.name}`,
-      publicKeyHash: `ed25519:${Math.random().toString(36).substring(2, 12)}`,
-      isRevoked: false,
-      lastRotated: new Date().toISOString(),
-      rotationCount: 1,
-    };
-    return newIdent;
-  });
+  }).then(item => ({
+    id: String(item.service_id || item.id || `svc-${payload.name}`),
+    serviceId: String(item.service_id || item.id || `sid-${payload.name}`),
+    serviceName: item.name || payload.name,
+    spiffeId: item.spiffe_id || `spiffe://nulltrust/ns/${payload.namespace ?? 'production'}/sa/${payload.name}`,
+    publicKeyHash: item.public_key || item.public_key_hash || `ed25519:${Math.random().toString(36).substring(2, 12)}`,
+    isRevoked: item.status === 'QUARANTINED',
+    lastRotated: item.created_at || new Date().toISOString(),
+    rotationCount: 1,
+  })).catch(() => ({
+    id: `svc-${Date.now()}`,
+    serviceId: `sid-${payload.name}`,
+    serviceName: payload.name,
+    spiffeId: `spiffe://nulltrust/ns/${payload.namespace ?? 'production'}/sa/${payload.name}`,
+    publicKeyHash: `ed25519:${Math.random().toString(36).substring(2, 12)}`,
+    isRevoked: false,
+    lastRotated: new Date().toISOString(),
+    rotationCount: 1,
+  }));
 }
 
 export async function quarantineService(serviceId: string): Promise<{ service_id: string; status: string }> {
@@ -244,6 +267,130 @@ export async function triggerAttack(type: AttackType): Promise<AttackResult> {
       success: true,
     };
   });
+}
+
+// ── Flagship 1: Trust Momentum Engine ──
+export async function getTrustPhysicsState(serviceId: string): Promise<TrustPhysicsStateResponse> {
+  return get<TrustPhysicsStateResponse>(`/v1/trust-momentum/${serviceId}`).catch(() => ({
+    service_id: serviceId,
+    trust_position: 0.92,
+    velocity: -0.04,
+    damping_factor: 0.85,
+    spring_constant: 0.12,
+    last_updated_at: new Date().toISOString(),
+  }));
+}
+
+export async function applyTrustImpulse(serviceId: string, anomalySeverity: number, deltaTime = 1.0): Promise<PhysicsTickResponse> {
+  return post<PhysicsTickResponse>(`/v1/trust-momentum/${serviceId}/impulse`, {
+    anomaly_severity: anomalySeverity,
+    delta_time: deltaTime,
+  }).catch(() => ({
+    service_id: serviceId,
+    old_trust: 0.92,
+    new_trust: Math.max(0.0, 0.92 - anomalySeverity * 0.4),
+    new_velocity: -anomalySeverity * 0.5,
+    impulse_applied: roundVal(-anomalySeverity * 0.5, 4),
+    recovery_force: 0.08,
+  }));
+}
+
+// ── Flagship 2: Cadence Fingerprinting ──
+export async function getCadenceFingerprint(serviceId: string): Promise<CadenceAnalysisResponse> {
+  return get<CadenceAnalysisResponse>(`/v1/cadence/${serviceId}`).catch(() => ({
+    service_id: serviceId,
+    kl_divergence: 0.28,
+    cadence_drift_anomaly: false,
+    live_histogram: { '0-10ms': 0.1, '10-50ms': 0.7, '50-200ms': 0.15, '200-1000ms': 0.04, '>1000ms': 0.01 },
+    baseline_histogram: { '0-10ms': 0.08, '10-50ms': 0.72, '50-200ms': 0.14, '200-1000ms': 0.05, '>1000ms': 0.01 },
+    sample_count: 1480,
+  }));
+}
+
+export async function recordCadenceInterval(serviceId: string, interArrivalTimeMs: number): Promise<CadenceAnalysisResponse> {
+  return post<CadenceAnalysisResponse>(`/v1/cadence/${serviceId}/record`, {
+    inter_arrival_time_ms: interArrivalTimeMs,
+  }).catch(() => ({
+    service_id: serviceId,
+    kl_divergence: interArrivalTimeMs < 5 || interArrivalTimeMs > 500 ? 1.84 : 0.32,
+    cadence_drift_anomaly: interArrivalTimeMs < 5 || interArrivalTimeMs > 500,
+    live_histogram: { '0-10ms': interArrivalTimeMs < 10 ? 0.6 : 0.05, '10-50ms': 0.3, '50-200ms': 0.1, '200-1000ms': 0.03, '>1000ms': 0.02 },
+    baseline_histogram: { '0-10ms': 0.08, '10-50ms': 0.72, '50-200ms': 0.14, '200-1000ms': 0.05, '>1000ms': 0.01 },
+    sample_count: 1481,
+  }));
+}
+
+// ── Flagship 3: Payload Entropy Drift ──
+export async function analyzePayloadEntropy(serviceId: string, payloadData: string): Promise<PayloadAnalysisResponse> {
+  return post<PayloadAnalysisResponse>(`/v1/payload-entropy/${serviceId}/analyze`, {
+    payload_data: payloadData,
+  }).catch(() => {
+    const curr = computeMockEntropy(payloadData);
+    const avg = 3.2;
+    const stddev = 0.4;
+    const delta = Math.abs(curr - avg);
+    return {
+      service_id: serviceId,
+      current_entropy: roundVal(curr, 4),
+      rolling_avg_entropy: avg,
+      rolling_stddev: stddev,
+      entropy_delta: roundVal(delta, 4),
+      is_anomaly: delta > 3 * stddev,
+    };
+  });
+}
+
+// ── Flagship 4: AIS Negative Selection ──
+export async function evaluateImmuneResponse(serviceId: string, payloadData: string): Promise<AISResponse> {
+  return post<AISResponse>(`/v1/immune-system/${serviceId}/evaluate`, {
+    payload_data: payloadData,
+  }).catch(() => {
+    const isAnomaly = payloadData.includes('UNION SELECT') || payloadData.includes('../..') || payloadData.includes('exec') || payloadData.includes('system(');
+    return {
+      service_id: serviceId,
+      is_non_self_anomaly: isAnomaly,
+      matched_detectors: isAnomaly ? ['non_self_sqli_pattern_v2', 'non_self_path_traversal_v1'] : [],
+      total_active_detectors: 256,
+    };
+  });
+}
+
+// ── Graph Intelligence Engine ──
+export async function evaluateGraphEdge(sourceServiceId: string, destServiceId: string): Promise<GraphEdgeEvaluateResponse> {
+  return post<GraphEdgeEvaluateResponse>('/v1/mesh/evaluate-edge', {
+    source_service_id: sourceServiceId,
+    dest_service_id: destServiceId,
+  }).catch(() => {
+    const isNovel = sourceServiceId === 'inventory-svc' && destServiceId === 'auth-svc';
+    return {
+      source_service_id: sourceServiceId,
+      dest_service_id: destServiceId,
+      is_novel_edge: isNovel,
+      is_graph_violation: isNovel,
+      call_count: isNovel ? 1 : 450,
+      verdict: isNovel ? 'BLOCK' : 'ALLOW',
+      reason: isNovel
+        ? 'Graph-unreachable edge violation: inventory-svc has no historical topology path to auth-svc'
+        : 'Valid baseline topology call graph edge.',
+    };
+  });
+}
+
+// ── Internal Helpers ──
+function roundVal(n: number, decimals = 2): number {
+  return Number(n.toFixed(decimals));
+}
+
+function computeMockEntropy(str: string): number {
+  if (!str) return 0;
+  const freq: Record<string, number> = {};
+  for (const char of str) freq[char] = (freq[char] || 0) + 1;
+  let entropy = 0;
+  for (const char in freq) {
+    const p = freq[char] / str.length;
+    entropy -= p * Math.log2(p);
+  }
+  return entropy;
 }
 
 // ── Export helpers ──

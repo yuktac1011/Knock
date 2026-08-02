@@ -8,7 +8,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
 
 from app.core.config import settings
-from app.core.database import engine, Base
+from app.core.database import engine, Base, ensure_database_exists
 from app.features.cert_evaluator.router import router as cert_evaluator_router
 from app.features.policy_engine.router import router as policy_router
 from app.features.anomaly_detector.router import router as anomaly_router
@@ -19,15 +19,22 @@ from app.features.payload_entropy.router import router as entropy_router
 from app.features.immune_system.router import router as immune_router
 from app.features.sentinel_score.router import router as sentinel_router
 
-
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    await ensure_database_exists()
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
-        await conn.execute(text("ALTER TABLE identity_audit_logs ALTER COLUMN service_id DROP NOT NULL;"))
-        await conn.execute(text("ALTER TABLE trust_score_records ADD COLUMN IF NOT EXISTS velocity FLOAT DEFAULT 0.0;"))
-        await conn.execute(text("ALTER TABLE trust_score_records ADD COLUMN IF NOT EXISTS damping_factor FLOAT DEFAULT 0.85;"))
-        await conn.execute(text("ALTER TABLE trust_score_records ADD COLUMN IF NOT EXISTS spring_constant FLOAT DEFAULT 0.12;"))
+        # PostgreSQL/SQLite schema migrations
+        try:
+            await conn.execute(text("ALTER TABLE identity_audit_logs ALTER COLUMN service_id DROP NOT NULL;"))
+        except Exception:
+            pass
+        try:
+            await conn.execute(text("ALTER TABLE trust_score_records ADD COLUMN IF NOT EXISTS velocity FLOAT DEFAULT 0.0;"))
+            await conn.execute(text("ALTER TABLE trust_score_records ADD COLUMN IF NOT EXISTS damping_factor FLOAT DEFAULT 0.85;"))
+            await conn.execute(text("ALTER TABLE trust_score_records ADD COLUMN IF NOT EXISTS spring_constant FLOAT DEFAULT 0.12;"))
+        except Exception:
+            pass
     yield
     await engine.dispose()
 
