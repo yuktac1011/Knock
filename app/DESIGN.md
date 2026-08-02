@@ -29,31 +29,407 @@ spacing:
   lg: 24px
 ---
 
-## Overview
+## 3. Quiet Interface
 
-High-Tech Cyber Command & Zero-Trust Incident Response. The UI evokes a modern SOC command center — dark obsidian glassmorphism, precise telemetry readouts, neon cyan/amber/crimson status accents, crisp monospace data fields, and biometric-gated action controls.
+Large empty spaces improve focus.
 
-## Colors
+Prefer
 
-The palette is rooted in deep cyber dark tones with high-visibility alert accents.
+* generous spacing
+* restrained shadows
+* subtle borders
+* minimal animations
 
-- **Primary (#0D1117):** Deep obsidian night foundation for high-contrast SOC monitoring.
-- **Secondary (#161B22):** Elevated dark slate for cards, surface panels, top bars, and navigation containers.
-- **Tertiary (#00E5FF):** Electric Cyan — primary accent for active mesh nodes, cryptographic tokens, and verified connections.
-- **Accent Danger (#FF3B30):** Crimson Red for active lateral movement breaches, quarantine alerts, and blocked traffic.
-- **Accent Warning (#FF9F0A):** Tactical Amber for decaying trust scores, policy warnings, and dry-run simulation anomalies.
-- **Accent Success (#30D158):** Cyber Emerald for normal baseline traffic, healthy microservices, and valid SVID identities.
-- **Neutral (#8B949E):** Cool Muted Slate for secondary captions, metadata, and structural dividers.
-- **Neutral Light (#F0F6FC):** Crisp light silver for high-readability headers and primary data metrics.
+Avoid
 
-## Typography & Hierarchy
+* neon effects
+* excessive blur
+* glowing borders
+* oversized icons
 
-- **Space Grotesk (Headers/Display):** Expresses modern cryptographic precision for high-level dashboards and title cards.
-- **Inter (Body/UI Text):** Clean, highly legible sans-serif for descriptions, form controls, and multi-line logs.
-- **JetBrains Mono (Telemetry/Labels/Tokens):** Monospace font for SVID tokens, IP/port pairings, Ed25519 signatures, anomaly scores, and latency metrics.
+---
 
-## Component Specifications
+## 4. Consistent Layout
 
-- **Cards & Containers:** Dark glassmorphic panels (`#161B22`) with 1px subtle slate borders (`#30363D`) and 12px rounded corners (`md`).
-- **Status Pills & Badges:** Compact capsule badges with glowing semi-transparent backgrounds corresponding to state (Cyan = Active, Emerald = Verified, Amber = Degraded, Red = Quarantined).
-- **Interactive Action Buttons:** High-contrast buttons with haptic feedback. Destructive actions (Quarantine, Revoke) require hold-to-confirm or biometric authentication.
+Use predictable layouts across the application.
+
+Typical structure
+
+```
+Top Navigation
+
+Left Sidebar
+
+────────────────────────────
+
+Page Header
+
+Summary Metrics
+
+Filters
+
+Main Content
+
+Supporting Panel
+
+Footer (optional)
+```
+
+---
+
+# Color Palette
+
+## Background
+
+| Token      | Value                  | Usage                  |
+| ---------- | ---------------------- | ---------------------- |
+| Background | #0D1117                | Application background |
+| Surface    | #161B22                | Cards                  |
+| Elevated   | #1F2937                | Dialogs                |
+| Border     | #30363D                | Dividers               |
+| Overlay    | rgba(255,255,255,0.04) | Hover                  |
+
+---
+
+## Semantic Colors
+
+### Primary
+
+```
+#00B8D9
+```
+
+Used for
+
+* Selected navigation
+* Active filters
+* Focus states
+* Links
+
+---
+
+### Success
+
+```
+#2DA44E
+```
+
+Used for
+
+* Healthy services
+* Verified identities
+* Successful operations
+
+---
+
+### Warning
+
+```
+#D29922
+```
+
+Used for
+
+* Trust degradation
+* Configuration warnings
+* Pending review
+
+---
+
+### Danger
+
+```
+#F85149
+```
+
+Used for
+
+* Active incidents
+* Quarantined workloads
+* Blocked requests
+
+---
+
+## Text
+
+| Token     | Color   |
+| --------- | ------- |
+| Primary   | #F0F6FC |
+| Secondary | #C9D1D9 |
+| Muted     | #8B949E |
+| Disabled  | #6E7681 |
+
+---
+
+# Typography
+
+## Display
+
+**Space Grotesk**
+
+Used only for
+
+* Dashboard titles
+* Empty states
+* Marketing pages
+
+Weight
+
+* 600
+* 700
+
+---
+
+## Interface
+
+**Inter**
+
+Use everywhere else.
+
+Weights
+
+* 400
+* 500
+* 600
+
+---
+
+## Technical Data
+
+**JetBrains Mono**
+
+Reserved for
+
+* UUIDs
+* IP addresses
+* Hashes
+* Tokens
+* Latency
+* Log streams
+* CLI output
+
+---
+
+# Spacing Scale
+
+| Token | Value |
+| ----- | ----- |
+| xs    | 4px   |
+| sm    | 8px   |
+| md    | 16px  |
+| lg    | 24px  |
+| xl    | 32px  |
+| 2xl   | 48px  |
+
+Maintain consistent spacing throughout the product.
+
+---
+
+# Border Radius
+
+| Token  | Value |
+| ------ | ----- |
+| Small  | 6px   |
+| Medium | 12px  |
+| Large  | 16px  |
+
+Avoid overly rounded interfaces.
+
+---
+
+# Elevation
+
+Use depth sparingly.
+
+Level 0
+
+No shadow
+
+Level 1
+
+```
+0 1px 2px rgba(0,0,0,.24)
+```
+
+Level 2
+
+```
+0 8px 24px rgba(0,0,0,.32)
+```
+
+Avoid heavy glassmorphism.
+
+---
+
+# Components
+
+## Cards
+
+* Flat surface
+* Thin border
+* Comfortable padding
+* Clear title
+* Optional status badge
+
+Cards should emphasize content rather than decoration.
+
+---
+
+## Tables
+
+Primary interface for operational data.
+
+Requirements
+
+* Sticky headers
+* Zebra hover only
+* Sortable columns
+* Bulk selection
+* Inline filtering
+* Responsive overflow
+
+---
+
+## Status Badge
+
+States
+
+* Active
+* Healthy
+* Warning
+* Critical
+* Offline
+
+Use filled backgrounds with soft contrast.
+
+Avoid glowing pills.
+
+---
+
+## Buttons
+
+Primary
+
+Solid accent color.
+
+Secondary
+
+Neutral surface.
+
+Danger
+
+Reserved only for destructive actions.
+
+Critical actions should require confirmation.
+
+---
+
+## Forms
+
+Always include
+
+* Labels
+* Helper text
+* Validation
+* Keyboard navigation
+* Accessible focus indicators
+
+---
+
+## Navigation
+
+Sidebar
+
+Contains
+
+* Dashboard
+* Incidents
+* Policies
+* Assets
+* Identities
+* Reports
+* Settings
+
+Selected items use a subtle background and left accent indicator.
+
+---
+
+## Charts
+
+Prefer
+
+* Line charts
+* Area charts
+* Heatmaps
+* Timeline views
+* Event frequency charts
+
+Avoid
+
+* 3D charts
+* Excessive gradients
+* Decorative animations
+
+---
+
+# Motion
+
+Animation should communicate change.
+
+Duration
+
+* Fast: 120ms
+* Normal: 200ms
+* Slow: 300ms
+
+Use easing that feels responsive.
+
+Avoid looping animations unless indicating ongoing activity.
+
+---
+
+# Accessibility
+
+Meet WCAG AA standards.
+
+Requirements
+
+* Minimum 4.5:1 contrast ratio
+* Keyboard accessibility
+* Screen reader support
+* Visible focus states
+* Reduced motion support
+
+---
+
+# Dashboard Experience
+
+The primary dashboard should answer these questions immediately:
+
+1. Is the system healthy?
+2. What needs attention?
+3. Where is the risk?
+4. What changed recently?
+5. What action should I take next?
+
+Everything else is secondary.
+
+---
+
+# Overall Design Direction
+
+The interface should feel inspired by modern developer tools rather than fictional hacker consoles.
+
+References
+
+* GitHub
+* Linear
+* Vercel
+* Cloudflare Dashboard
+* Datadog
+* Grafana
+* Stripe Dashboard
+* Arc Browser
+* Raycast
+
+The final experience should communicate confidence, speed, and operational clarity through excellent typography, thoughtful spacing, restrained color, and purposeful interaction design—not through excessive visual effects.
