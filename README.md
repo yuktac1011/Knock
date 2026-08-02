@@ -1,4 +1,4 @@
-# NullTrust — Zero-Trust Access Control for Decentralized APIs
+# Knock — Zero-Trust Access Control for Decentralized APIs
 
 > A lightweight, context-aware, dynamically re-authenticating service mesh proxy that stops lateral movement in multi-cloud microservice environments — deployable in minutes, not weeks.
 
