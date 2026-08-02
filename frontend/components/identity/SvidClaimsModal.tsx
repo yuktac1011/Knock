@@ -8,6 +8,7 @@ interface SvidClaimsModalProps {
   spiffeId: string;
   trustScore: number;
   isOpen: boolean;
+  expiresAt?: string;
   onClose: () => void;
 }
 
@@ -16,6 +17,7 @@ export function SvidClaimsModal({
   spiffeId,
   trustScore,
   isOpen,
+  expiresAt,
   onClose,
 }: SvidClaimsModalProps) {
   const [revoked, setRevoked] = useState(false);
@@ -27,7 +29,26 @@ export function SvidClaimsModal({
     sounds.playBlock();
   };
 
-  const expTime = "2026-08-01T22:32:02.049Z";
+  const expiryDate = expiresAt ? new Date(expiresAt) : new Date(Date.now() + 60000);
+  const isExpired = expiryDate < new Date();
+  
+  // Format the expiration for the claims JSON
+  const expTime = expiryDate.toISOString();
+  const expUnix = Math.floor(expiryDate.getTime() / 1000);
+  
+  // Format expiration for the visual badge
+  let expiresInText = "EXPIRED";
+  if (!isExpired) {
+    const diffSeconds = Math.floor((expiryDate.getTime() - Date.now()) / 1000);
+    // If it's more than a day (like the 365 days from backend), format differently, else just seconds/mins
+    if (diffSeconds > 86400) {
+      expiresInText = `IN ${Math.floor(diffSeconds / 86400)}d`;
+    } else if (diffSeconds > 60) {
+      expiresInText = `IN ${Math.floor(diffSeconds / 60)}m`;
+    } else {
+      expiresInText = `IN ${diffSeconds}s`;
+    }
+  }
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4 font-mono select-none">
@@ -78,7 +99,9 @@ export function SvidClaimsModal({
             </div>
             <div className="border-2 border-[#0A0A0A] bg-[#F5F5F5] p-4 text-center">
               <span className="text-[10px] font-bold text-gray-500 uppercase block">Token Expires</span>
-              <span className="text-2xl font-black text-[#EF4444]">EXPIRED</span>
+              <span className={`text-2xl font-black ${isExpired ? 'text-[#EF4444]' : 'text-[#16A34A]'}`}>
+                {expiresInText}
+              </span>
             </div>
           </div>
 
@@ -92,7 +115,7 @@ export function SvidClaimsModal({
               <div><span className="text-[#38BDF8]">"purpose"</span>: <span className="text-[#4ADE80]">"service-to-service"</span></div>
               <div><span className="text-[#38BDF8]">"origin_service"</span>: <span className="text-[#4ADE80]">"{serviceName}"</span></div>
               <div><span className="text-[#38BDF8]">"valid_time_window"</span>: <span className="text-[#FBBF24]">".../{expTime}"</span></div>
-              <div><span className="text-[#38BDF8]">"exp"</span>: <span className="text-[#EF4444]">1785623522</span></div>
+              <div><span className="text-[#38BDF8]">"exp"</span>: <span className={isExpired ? "text-[#EF4444]" : "text-[#4ADE80]"}>{expUnix}</span></div>
               <div><span className="text-[#38BDF8]">"jti"</span>: <span className="text-[#4ADE80]">"jti-{serviceName}-demo"</span></div>
             </div>
           </div>

@@ -56,21 +56,35 @@ async function post<T>(path: string, body?: unknown): Promise<T> {
 // ── Services & Identity Registry (cert_evaluator) ──
 
 export async function getServices(): Promise<Service[]> {
-  return get<any[]>('/v1/services').then(list => list.map(item => ({
-    id: String(item.service_id || item.id || `svc-${item.name}`),
-    name: item.name,
-    spiffeId: item.spiffe_id || `spiffe://nulltrust/ns/${item.namespace || 'production'}/sa/${item.name}`,
-    cluster: item.cluster || 'us-east-1a',
-    namespace: item.namespace || 'production',
-    trustScore: typeof item.trust_score === 'number' ? item.trust_score : 1.0,
-    trustState: (item.status === 'QUARANTINED' || item.status === 'quarantined' ? 'quarantined' : (item.trust_score ?? 1.0) >= 0.8 ? 'trusted' : (item.trust_score ?? 1.0) >= 0.4 ? 'flagged' : 'blocked') as TrustState,
-    tokenExpiry: new Date(Date.now() + 60000).toISOString(),
-    lastSeen: item.created_at || new Date().toISOString(),
-    anomalyScore: 0.08,
-    isQuarantined: item.status === 'QUARANTINED' || item.status === 'quarantined',
-    callCount: 1420,
-    blockedCount: (item.status === 'QUARANTINED' || item.status === 'quarantined') ? 12 : 0,
-  }))).catch(() => DEMO_SERVICES);
+  return get<any[]>('/v1/services').then(list => {
+    const backendServices = list.map(item => ({
+      id: String(item.service_id || item.id || `svc-${item.name}`),
+      name: item.name,
+      spiffeId: item.spiffe_id || `spiffe://nulltrust/ns/${item.namespace || 'production'}/sa/${item.name}`,
+      cluster: item.cluster || 'us-east-1a',
+      namespace: item.namespace || 'production',
+      trustScore: typeof item.trust_score === 'number' ? item.trust_score : 1.0,
+      trustState: (item.status === 'QUARANTINED' || item.status === 'quarantined' ? 'quarantined' : (item.trust_score ?? 1.0) >= 0.8 ? 'trusted' : (item.trust_score ?? 1.0) >= 0.4 ? 'flagged' : 'blocked') as TrustState,
+      tokenExpiry: new Date(Date.now() + 60000).toISOString(),
+      lastSeen: item.created_at || new Date().toISOString(),
+      anomalyScore: 0.08,
+      isQuarantined: item.status === 'QUARANTINED' || item.status === 'quarantined',
+      callCount: 1420,
+      blockedCount: (item.status === 'QUARANTINED' || item.status === 'quarantined') ? 12 : 0,
+    })) as Service[];
+
+    // Merge DEMO_SERVICES with backend services so dummy graph never disappears
+    const allServices = [...DEMO_SERVICES];
+    for (const bs of backendServices) {
+      const idx = allServices.findIndex(s => s.name === bs.name);
+      if (idx === -1) {
+        allServices.push(bs);
+      } else {
+        allServices[idx] = { ...allServices[idx], ...bs };
+      }
+    }
+    return allServices;
+  }).catch(() => DEMO_SERVICES);
 }
 
 export async function registerService(payload: ServiceRegisterPayload): Promise<ServiceIdentity> {
@@ -164,13 +178,17 @@ export async function takeIncidentAction(incidentId: string, action: IncidentAct
 }
 
 export async function getMeshCallGraph(): Promise<{ edges: Array<{ source: string; dest: string; is_baseline_edge: boolean; call_count: number }> }> {
-  return get<{ edges: Array<{ source: string; dest: string; is_baseline_edge: boolean; call_count: number }> }>('/v1/mesh/call-graph').catch(() => ({
-    edges: generateGraphData().links.map(l => ({
-      source: l.source,
-      dest: l.target,
-      is_baseline_edge: !l.isGraphViolation,
-      call_count: l.requestCount
-    }))
+  const dummyEdges = generateGraphData().links.map(l => ({
+    source: l.source,
+    dest: l.target,
+    is_baseline_edge: !l.isGraphViolation,
+    call_count: l.requestCount
+  }));
+
+  return get<{ edges: Array<{ source: string; dest: string; is_baseline_edge: boolean; call_count: number }> }>('/v1/mesh/call-graph').then(res => {
+    return { edges: [...dummyEdges, ...(res.edges || [])] };
+  }).catch(() => ({
+    edges: dummyEdges
   }));
 }
 
@@ -213,11 +231,42 @@ export async function getAuditLog(limit = 100): Promise<AuditLogEntry[]> {
 // ── Policies & Ed25519 Signing (policy_engine) ──
 
 export async function getPolicies(): Promise<PolicyFile[]> {
-  return get<PolicyFile[]>('/v1/policies').catch(() => DEMO_POLICIES);
+  return get<any[]>('/v1/policies').then(list => {
+    const backendPolicies = list.map(p => ({
+      id: String(p.policy_id || p.id),
+      name: p.name,
+      regoSource: p.rego_source || p.regoSource,
+      conditions: p.conditions || [],
+      status: p.status || 'draft',
+      version: p.version || 1,
+      createdAt: p.created_at || p.createdAt || new Date().toISOString(),
+      signatureStatus: p.signature_verified ? 'valid' : 'unsigned',
+    } as PolicyFile));
+
+    const allPolicies = [...DEMO_POLICIES];
+    for (const bp of backendPolicies) {
+      const idx = allPolicies.findIndex(p => p.name === bp.name);
+      if (idx === -1) {
+        allPolicies.push(bp);
+      } else {
+        allPolicies[idx] = { ...allPolicies[idx], ...bp };
+      }
+    }
+    return allPolicies;
+  }).catch(() => DEMO_POLICIES);
 }
 
 export async function createPolicy(name: string, regoSource: string, conditions: string[] = ['time_window']): Promise<PolicyFile> {
-  return post<PolicyFile>('/v1/policies', { name, rego_source: regoSource, conditions }).catch(() => ({
+  return post<any>('/v1/policies', { name, rego_source: regoSource, conditions }).then(p => ({
+    id: String(p.policy_id || p.id),
+    name: p.name,
+    regoSource: p.rego_source || p.regoSource,
+    conditions: p.conditions || [],
+    status: p.status || 'draft',
+    version: p.version || 1,
+    createdAt: p.created_at || p.createdAt || new Date().toISOString(),
+    signatureStatus: p.signature_verified ? 'valid' : 'unsigned',
+  } as PolicyFile)).catch(() => ({
     id: `pol-${Date.now()}`,
     name,
     status: 'draft',
@@ -255,9 +304,18 @@ export async function generatePolicyKeysAndSign(regoSource: string): Promise<Sig
 }
 
 export async function activatePolicy(policyId: string, signature: string, publicKey: string): Promise<PolicyFile> {
-  return post<PolicyFile>(`/v1/policies/${policyId}/activate?public_key=${encodeURIComponent(publicKey)}`, {
+  return post<any>(`/v1/policies/${policyId}/activate?public_key=${encodeURIComponent(publicKey)}`, {
     ed25519_signature: signature,
-  }).catch(() => ({
+  }).then(p => ({
+    id: String(p.policy_id || p.id),
+    name: p.name,
+    regoSource: p.rego_source || p.regoSource,
+    conditions: p.conditions || [],
+    status: p.status || 'draft',
+    version: p.version || 1,
+    createdAt: p.created_at || p.createdAt || new Date().toISOString(),
+    signatureStatus: p.signature_verified ? 'valid' : 'unsigned',
+  } as PolicyFile)).catch(() => ({
     id: policyId,
     name: 'Activated Policy',
     status: 'active',
@@ -280,6 +338,7 @@ export async function getIdentities(): Promise<ServiceIdentity[]> {
     publicKeyHash: item.public_key || `ed25519:${Math.random().toString(36).substring(2, 12)}`,
     isRevoked: item.status === 'QUARANTINED' || item.status === 'quarantined',
     lastRotated: item.created_at || item.registered_at || new Date().toISOString(),
+    expiresAt: item.expires_at || new Date(Date.now() + 60000).toISOString(),
     rotationCount: 1,
   })));
 }

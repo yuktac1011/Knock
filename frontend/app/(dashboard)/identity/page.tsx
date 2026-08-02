@@ -10,7 +10,7 @@ import { generateIdentities } from '@/lib/mock-data';
 import { sounds } from '@/lib/audio';
 
 export default function IdentityPage() {
-  const [identities, setIdentities] = useState<ServiceIdentity[]>(generateIdentities());
+  const [identities, setIdentities] = useState<ServiceIdentity[]>([]);
   const [selectedIdent, setSelectedIdent] = useState<ServiceIdentity | null>(null);
   const [isRegisterOpen, setIsRegisterOpen] = useState(false);
   const [newSvcName, setNewSvcName] = useState('');
@@ -18,6 +18,7 @@ export default function IdentityPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
+    setIdentities(generateIdentities());
     getIdentities().then(setIdentities).catch(() => {});
   }, []);
 
@@ -215,6 +216,7 @@ export default function IdentityPage() {
             spiffeId={selectedIdent.spiffeId}
             trustScore={82}
             isOpen={!!selectedIdent}
+            expiresAt={selectedIdent.expiresAt}
             onClose={() => setSelectedIdent(null)}
           />
         )}

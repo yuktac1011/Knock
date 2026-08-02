@@ -114,9 +114,14 @@ export function TrafficGraph({ data, onNodeClick, replayIncident, className }: T
       });
 
       // Draw Nodes (Square VoiceBox nodes)
-      data.nodes.forEach(node => {
-        const pos = NODE_POS[node.name];
-        if (!pos) return;
+      data.nodes.forEach((node, idx) => {
+        let pos = NODE_POS[node.name];
+        if (!pos) {
+          const gridX = 150 + ((idx * 160) % 500);
+          const gridY = 150 + ((idx * 110) % 250);
+          pos = { x: gridX, y: gridY };
+          NODE_POS[node.name] = pos;
+        }
 
         const isReplayNode =
           replayIncident &&

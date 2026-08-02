@@ -625,21 +625,29 @@ export default function PlaygroundPage() {
                 <div className="grid grid-cols-2 gap-1">
                   <div>
                     <label className="block text-[9px] text-gray-500 font-bold uppercase mb-1">Src</label>
-                    <input
-                      type="text"
+                    <select
                       value={graphSrcInput}
                       onChange={(e) => setGraphSrcInput(e.target.value)}
                       className="w-full bg-[var(--nt-surface)] border-2 border-[#0A0A0A] p-1.5 text-[11px] font-bold text-[var(--nt-text)]"
-                    />
+                    >
+                      {registeredServices.map(s => (
+                        <option key={`src-${s.id}`} value={s.name}>{s.name}</option>
+                      ))}
+                      {registeredServices.length === 0 && <option value="inventory-svc">inventory-svc</option>}
+                    </select>
                   </div>
                   <div>
                     <label className="block text-[9px] text-gray-500 font-bold uppercase mb-1">Dst</label>
-                    <input
-                      type="text"
+                    <select
                       value={graphDstInput}
                       onChange={(e) => setGraphDstInput(e.target.value)}
                       className="w-full bg-[var(--nt-surface)] border-2 border-[#0A0A0A] p-1.5 text-[11px] font-bold text-[var(--nt-text)]"
-                    />
+                    >
+                      {registeredServices.map(s => (
+                        <option key={`dst-${s.id}`} value={s.name}>{s.name}</option>
+                      ))}
+                      {registeredServices.length === 0 && <option value="auth-svc">auth-svc</option>}
+                    </select>
                   </div>
                 </div>
                 <div className="flex gap-1 pt-0.5">

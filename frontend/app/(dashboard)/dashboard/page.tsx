@@ -19,16 +19,32 @@ import { useWebSocket } from '@/lib/ws';
 
 export default function DashboardOverviewPage() {
   const [services, setServices] = useState<Service[]>(DEMO_SERVICES);
-  const [graphData, setGraphData] = useState<TrafficGraphData>(generateGraphData());
-  const [decisions, setDecisions] = useState<DecisionEvent[]>(generateDecisions(40));
+  const [graphData, setGraphData] = useState<TrafficGraphData>({ nodes: [], links: [] });
+  const [decisions, setDecisions] = useState<DecisionEvent[]>([]);
   const [incidents, setIncidents] = useState<Incident[]>([]);
-  const [health, setHealth] = useState<MeshHealthMetrics>(generateMeshHealth());
+  const [health, setHealth] = useState<MeshHealthMetrics>({
+    totalServices: 0,
+    trustedCount: 0,
+    flaggedCount: 0,
+    blockedCount: 0,
+    quarantinedCount: 0,
+    detectionRate: 0,
+    totalDecisions: 0,
+    totalBlocks: 0,
+    falsePositiveRate: 0,
+    overallHealth: 'green'
+  });
   const [selectedIncidentForReplay, setSelectedIncidentForReplay] = useState<Incident | null>(null);
 
   const { subscribe } = useWebSocket();
 
   // Initial fetch
   useEffect(() => {
+    // Populate mock data on client mount to prevent hydration mismatch
+    setGraphData(generateGraphData());
+    setDecisions(generateDecisions(40));
+    setHealth(generateMeshHealth());
+
     getServices().then(setServices).catch(() => {});
     getTrafficGraph().then(setGraphData).catch(() => {});
     getIncidents().then(setIncidents).catch(() => {});

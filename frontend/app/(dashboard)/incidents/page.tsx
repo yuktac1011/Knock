@@ -12,8 +12,8 @@ import { useWebSocket } from '@/lib/ws';
 import { sounds } from '@/lib/audio';
 
 export default function IncidentsPage() {
-  const [incidents, setIncidents] = useState<Incident[]>(generateIncidents(15));
-  const [graphData, setGraphData] = useState<TrafficGraphData>(generateGraphData());
+  const [incidents, setIncidents] = useState<Incident[]>([]);
+  const [graphData, setGraphData] = useState<TrafficGraphData>({ nodes: [], links: [] });
   const [selectedIncident, setSelectedIncident] = useState<Incident | null>(null);
   const [replayModalIncident, setReplayModalIncident] = useState<IncidentReplayItem | null>(null);
   const [actingIncidentId, setActingIncidentId] = useState<string | null>(null);
@@ -21,6 +21,9 @@ export default function IncidentsPage() {
   const { subscribe } = useWebSocket();
 
   useEffect(() => {
+    setIncidents(generateIncidents(15));
+    setGraphData(generateGraphData());
+    
     getIncidents().then(setIncidents).catch(() => {});
     getTrafficGraph().then(setGraphData).catch(() => {});
   }, []);

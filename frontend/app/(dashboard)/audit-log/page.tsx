@@ -10,12 +10,13 @@ import { format } from 'date-fns';
 import { useWebSocket } from '@/lib/ws';
 
 export default function AuditLogPage() {
-  const [logs, setLogs] = useState<AuditLogEntry[]>(generateAuditLog(25));
+  const [logs, setLogs] = useState<AuditLogEntry[]>([]);
   const [filter, setFilter] = useState<string>('ALL');
 
   const { subscribe } = useWebSocket();
 
   useEffect(() => {
+    setLogs(generateAuditLog(25));
     getAuditLog().then(setLogs).catch(() => {});
   }, []);
 
