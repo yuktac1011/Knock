@@ -33,7 +33,21 @@ async def ensure_database_exists():
     if "sqlite" in settings.ASYNC_DATABASE_URL:
         return
 
-    # Attempt PostgreSQL auto-creation or fallback
+    # If full DATABASE_URL is provided (e.g., production/Render), the DB already exists.
+    # We just test the connection using asyncpg.
+    if settings.DATABASE_URL:
+        try:
+            # asyncpg needs postgres:// instead of postgresql+asyncpg://
+            raw_url = settings.ASYNC_DATABASE_URL.replace("postgresql+asyncpg://", "postgres://", 1)
+            conn = await asyncpg.connect(raw_url)
+            await conn.close()
+            logger.info("Connected successfully to production database via DATABASE_URL.")
+            return
+        except Exception as e:
+            logger.error(f"Failed to connect to DATABASE_URL: {e}")
+            raise  # In production, we should crash if the DB is unreachable, not fallback to local SQLite.
+
+    # Local development: Attempt PostgreSQL auto-creation or fallback
     try:
         # Test connection
         conn = await asyncpg.connect(
