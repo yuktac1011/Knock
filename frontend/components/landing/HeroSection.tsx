@@ -64,7 +64,7 @@ export function HeroSection() {
         {/* Top Metadata Header */}
         <div className="flex items-center justify-between pt-12 font-mono text-xs text-gray-400 z-20">
           <div className="flex items-center gap-3">
-            <span className="w-2 h-2 bg-[#EF4444] animate-live-blink" />
+            <span className="w-2 h-2 rounded-full bg-[#EF4444] animate-live-blink" />
             <span className="text-[#FAFAFA] font-bold">REQUEST / 008421</span>
           </div>
           <div className="flex items-center gap-4">

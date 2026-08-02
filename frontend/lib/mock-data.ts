@@ -8,7 +8,7 @@ import {
   ServiceIdentity, LatencyMetrics, MeshHealthMetrics,
   TrustState, Verdict, IncidentSeverity, WSEvent, GraphSnapshot,
 } from './types';
-import { translateToCiso } from './ciso-translations';
+import { translateToCiso } from './ciso';
 
 // ── Seed services (5 demo microservices) ──
 export const DEMO_SERVICES: Service[] = [
@@ -140,7 +140,7 @@ export function generateIncidents(count = 20): Incident[] {
       targetService: tgt.name,
       verdict,
       reason,
-      cisoReason: translateToCiso(reason),
+      cisoReason: translateToCiso(reason, src.name, tgt.name),
       anomalyScore: isBlock ? 0.94 - (i * 0.01) : 0.4 - (i * 0.01),
       trustScoreBefore: 0.65,
       trustScoreAfter: isBlock ? 0.12 : 0.58,
@@ -172,7 +172,7 @@ export function generateDecisions(count = 50): DecisionEvent[] {
       targetService: tgt.name,
       verdict,
       reason,
-      cisoReason: (isBlock || isFlag) ? translateToCiso(reason) : undefined,
+      cisoReason: (isBlock || isFlag) ? translateToCiso(reason, src.name, tgt.name) : undefined,
       latencyMs,
       cacheHit,
       anomalyScore,
@@ -347,8 +347,8 @@ export function getNextMockEvent(index: number): WSEvent {
 // At T-15min the attack becomes visible in the graph state.
 export function generateGraphHistory(): GraphSnapshot[] {
   const now = Date.now();
-  const baseNodes = DEMO_SERVICES.map(s => ({ id: s.id, trustState: s.trustState, trustScore: s.trustScore }));
-  const baseLinks = generateGraphData().links.map(l => ({ id: l.id, verdict: l.verdict, isGraphViolation: l.isGraphViolation }));
+  const baseNodes = DEMO_SERVICES.map(s => ({ id: s.id, name: s.name, trustState: s.trustState, trustScore: s.trustScore }));
+  const baseLinks = generateGraphData().links;
 
   return Array.from({ length: 60 }, (_, i): GraphSnapshot => {
     const minutesAgo = 60 - i; // index 0 = 60min ago, index 59 = 1min ago
@@ -367,7 +367,7 @@ export function generateGraphHistory(): GraphSnapshot[] {
       ? baseLinks.map(l => l.id === 'inventory-svc->auth-svc' ? { ...l, verdict: 'BLOCK' as Verdict, isGraphViolation: true } : l)
       : baseLinks.map(l => l.id === 'inventory-svc->auth-svc' ? { ...l, verdict: 'ALLOW' as Verdict, isGraphViolation: false } : l);
 
-    return { timestamp: now - minutesAgo * 60 * 1000, nodes, links };
+    return { timestamp: new Date(now - minutesAgo * 60 * 1000).toISOString(), data: { nodes, links } };
   });
 }
 

@@ -53,6 +53,11 @@ export interface TrafficGraphData {
   links: TrafficEdge[];
 }
 
+export interface GraphSnapshot {
+  timestamp: string;
+  data: TrafficGraphData;
+}
+
 // ── Incidents ──
 
 export type IncidentSeverity = 'low' | 'medium' | 'high' | 'critical';

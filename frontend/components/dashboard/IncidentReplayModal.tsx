@@ -116,7 +116,7 @@ export function IncidentReplayModal({
         {/* Top Header */}
         <div className="flex items-center justify-between border-b-2 border-[#262626] bg-[#141414] p-6">
           <div className="flex items-center gap-3">
-            <span className="w-3 h-3 bg-[#EF4444] animate-ping" />
+            <span className="w-3 h-3 rounded-full bg-[#EF4444] animate-ping" />
             <div>
               <span className="text-xs text-[#EF4444] font-bold uppercase tracking-widest block">
                 🎬 CINEMATIC INCIDENT REPLAY
@@ -152,7 +152,7 @@ export function IncidentReplayModal({
                   <div key={nodeName} className="flex items-center flex-1 last:flex-none relative">
                     {/* Node Circle */}
                     <div
-                      className={`w-16 h-16 border-4 flex flex-col items-center justify-center transition-all duration-300 z-10 ${
+                      className={`w-16 h-16 rounded-full border-4 flex flex-col items-center justify-center transition-all duration-300 z-10 ${
                         isBlockTarget
                           ? 'border-[#EF4444] bg-[#EF4444] text-white scale-110 shadow-[0_0_30px_#EF4444]'
                           : isLit

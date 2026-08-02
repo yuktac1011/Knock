@@ -60,7 +60,7 @@ export function DecisionFeed({ decisions, maxItems = 80, onDecisionSelect }: Dec
             Decision Feed
           </span>
           <span className="flex items-center gap-1 text-[10px] font-mono text-[#16A34A] font-bold">
-            <span className="w-1.5 h-1.5 bg-[#16A34A] animate-live-blink" />
+            <span className="w-1.5 h-1.5 rounded-full bg-[#16A34A] animate-live-blink" />
             LIVE
           </span>
         </div>
