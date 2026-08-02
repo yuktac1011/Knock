@@ -188,7 +188,7 @@ export function IncidentReplayModal({
                 </span>
               ) : (
                 <span className="text-[#EF4444] font-black bg-[#EF4444]/10 px-3 py-1 border border-[#EF4444]">
-                  🛑 NULLTRUST SIDECAR INTERCEPTED THREAT AT [{pathNodes[pathNodes.length - 1]}]
+                  🛑 KNOCK SIDECAR INTERCEPTED THREAT AT [{pathNodes[pathNodes.length - 1]}]
                 </span>
               )}
             </div>

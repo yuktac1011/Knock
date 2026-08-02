@@ -48,7 +48,7 @@ export default function PlaygroundPage() {
   const [svcNameInput, setSvcNameInput] = useState('payments-service');
   const [payloadBytesInput, setPayloadBytesInput] = useState(15000);
   const [hourInput, setHourInput] = useState(3);
-  const [regoRuleInput, setRegoRuleInput] = useState('package nulltrust.allow\ndefault allow = false');
+  const [regoRuleInput, setRegoRuleInput] = useState('package knock.allow\ndefault allow = false');
   const [apiConsoleOutput, setApiConsoleOutput] = useState<string>('Ready. Click any test console button below.');
   const [loadingConsole, setLoadingConsole] = useState<string | null>(null);
 
@@ -242,7 +242,7 @@ export default function PlaygroundPage() {
                 HAND THIS LAPTOP TO A JUDGE.
               </h2>
               <p className="text-xs text-gray-300 font-body uppercase tracking-wider">
-                Say: <span className="text-[#EF4444] font-bold">"Press the big red button to break the mesh."</span> Watch NullTrust isolate the compromised node instantly.
+                Say: <span className="text-[#EF4444] font-bold">"Press the big red button to break the mesh."</span> Watch Knock isolate the compromised node instantly.
               </p>
             </div>
 

@@ -19,7 +19,7 @@ export function PivotSection() {
         </h2>
 
         <p className="text-sm font-mono text-gray-600 uppercase tracking-widest pt-8">
-          [ THE CORE PARADIGM OF NULLTRUST ]
+          [ THE CORE PARADIGM OF KNOCK ]
         </p>
       </div>
     </section>

@@ -1,5 +1,5 @@
 ---
-name: NullTrust Command
+name: Knock Command
 colors:
   primary: "#0D1117"
   secondary: "#161B22"

@@ -1,4 +1,4 @@
-# NullTrust — Zero-Trust Access Control for Decentralized APIs
+# Knock — Zero-Trust Access Control for Decentralized APIs
 
 > A lightweight, context-aware, dynamically re-authenticating service mesh proxy that stops lateral movement in multi-cloud microservice environments — deployable in minutes, not weeks.
 
@@ -13,15 +13,15 @@ Modern enterprise systems run as distributed microservices across multi-cloud en
 
 ## 2. The Solution
 
-NullTrust is a **sidecar/proxy-based zero-trust layer** that sits in front of every microservice. Every single request — including internal, service-to-service traffic — must present a cryptographic identity and pass a contextual policy check (time, geography, payload shape) before it's allowed through. No implicit trust, anywhere, ever.
+Knock is a **sidecar/proxy-based zero-trust layer** that sits in front of every microservice. Every single request — including internal, service-to-service traffic — must present a cryptographic identity and pass a contextual policy check (time, geography, payload shape) before it's allowed through. No implicit trust, anywhere, ever.
 
-Unlike heavyweight enterprise mesh solutions (Istio, Linkerd, SPIFFE/SPIRE), NullTrust is built to be:
+Unlike heavyweight enterprise mesh solutions (Istio, Linkerd, SPIFFE/SPIRE), Knock is built to be:
 - **Lightweight** — single binary/container, no control-plane sprawl
 - **Fast to deploy** — drop-in sidecar, auto-discovers new services
 - **Context-aware out of the box** — behavioral baselining, not just static allow/deny rules
 - **Explainable** — every block/allow decision comes with a human-readable reason
 
-> **The gap we're closing:** Production zero-trust meshes trust their control plane completely — if it's compromised, the attacker owns identity issuance. NullTrust is built so the control plane physically cannot forge an identity, because it never holds a private key (see §6.1). Trust also isn't binary here — every service carries a continuously decaying trust score, not a single allow/block flag.
+> **The gap we're closing:** Production zero-trust meshes trust their control plane completely — if it's compromised, the attacker owns identity issuance. Knock is built so the control plane physically cannot forge an identity, because it never holds a private key (see §6.1). Trust also isn't binary here — every service carries a continuously decaying trust score, not a single allow/block flag.
 
 ## 3. Core Features (as per problem statement)
 
@@ -126,7 +126,7 @@ These are lightweight, self-implemented versions of ideas from published zero-tr
                         └────────┬───────┴────────┬───────┘
                                  │  gRPC/HTTP calls  │
                         ┌────────▼────────────────────▼────────┐
-                        │         NullTrust Proxy Sidecar         │
+                        │         Knock Proxy Sidecar         │
                         │  (deployed next to every microservice)  │
                         │  - mTLS handshake                       │
                         │  - token issue/verify/rotate            │
@@ -199,7 +199,7 @@ This gives a single reliable button to press on stage instead of live-typing ter
 ## 10. Repository Structure
 
 ```
-nulltrust/
+knock/
 ├── proxy/                # Go sidecar proxy source
 ├── policy-engine/         # OPA/Rego policies + wrapper service
 ├── anomaly-service/        # Python behavioral baselining model
@@ -220,7 +220,7 @@ nulltrust/
 
 ```bash
 git clone <repo>
-cd nulltrust
+cd knock
 docker-compose up --build
 # Web dashboard: http://localhost:3000
 # Sample microservices A/B/C spun up automatically behind the mesh

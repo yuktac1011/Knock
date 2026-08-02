@@ -5,7 +5,7 @@ export function LandingFooter() {
         <div className="grid sm:grid-cols-3 gap-10 mb-12">
           {/* Brand */}
           <div>
-            <p className="text-[#C41E3A] font-black text-2xl mb-3 tracking-tight">NullTrust</p>
+            <p className="text-[#C41E3A] font-black text-2xl mb-3 tracking-tight">Knock</p>
             <p className="text-sm leading-relaxed text-gray-400">
               Zero-Trust Access Control for Decentralized APIs.
               Built for security engineers who don't accept implicit trust in microservice networks.
@@ -48,7 +48,7 @@ export function LandingFooter() {
         </div>
 
         <div className="border-t border-gray-800/80 pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-gray-500">
-          <p>© 2026 NullTrust · Built for the Hackathon</p>
+          <p>© 2026 Knock · Built for the Hackathon</p>
           <div className="flex items-center gap-4 font-mono text-[11px]">
             <span>NIST SP 800-207 Architecture</span>
             <span>·</span>

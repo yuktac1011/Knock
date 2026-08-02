@@ -1,7 +1,7 @@
 # Mercury-Inspired UI Theme — Detailed Design Specification
 
-> **NullTrust Adaptation Note**
-> This spec originated as a premium fintech theme (Mercury/Ramp style). It has been adapted for **NullTrust** — a zero-trust security enforcement platform for SOC engineers. Key overrides are marked with `[NullTrust]` tags throughout. The core Mercury principles around typography, spacing, information hierarchy, and restraint are preserved and apply across both surfaces. The biggest divergence is the **dashboard** (dark, urgent, operational) vs the **landing page** (light, editorial, Mercury-faithful).
+> **Knock Adaptation Note**
+> This spec originated as a premium fintech theme (Mercury/Ramp style). It has been adapted for **Knock** — a zero-trust security enforcement platform for SOC engineers. Key overrides are marked with `[Knock]` tags throughout. The core Mercury principles around typography, spacing, information hierarchy, and restraint are preserved and apply across both surfaces. The biggest divergence is the **dashboard** (dark, urgent, operational) vs the **landing page** (light, editorial, Mercury-faithful).
 
 ---
 
@@ -11,7 +11,7 @@
 
 **Core feeling:**
 - **Landing page:** Calm, premium, intelligent, trustworthy, modern, minimal, editorial, product-first.
-- **[NullTrust] Dashboard:** Urgent, operational, authoritative, precise, high-contrast, real-time. A SOC engineer is responding to an active attack — the UI must communicate severity instantly.
+- **[Knock] Dashboard:** Urgent, operational, authoritative, precise, high-contrast, real-time. A SOC engineer is responding to an active attack — the UI must communicate severity instantly.
 
 **Design goal:**
 - Landing page: make the product feel real, credible, and production-ready to judges in under 30 seconds of scrolling.
@@ -60,7 +60,7 @@ The landing page should communicate:
 - Product-first
 - Security-serious (not alarming — authoritative)
 
-### [NullTrust] Dashboard personality
+### [Knock] Dashboard personality
 
 The dashboard must additionally communicate:
 
@@ -79,9 +79,9 @@ The dashboard must additionally communicate:
 - Overly technical jargon-heavy labels
 - Stock security illustrations (shields, padlocks, abstract cyberscapes)
 
-### [NullTrust] Do NOT avoid on the dashboard
+### [Knock] Do NOT avoid on the dashboard
 
-The following Mercury "avoid" items are **permitted — and intentional** in the NullTrust dashboard:
+The following Mercury "avoid" items are **permitted — and intentional** in the Knock dashboard:
 
 - **Semantic color density** — TRUSTED/FLAGGED/BLOCKED states use full green/amber/red. This is not decoration, it is the core product output.
 - **Animated status indicators** — pulsing live indicators communicate real-time data flow. Use purposefully, not decoratively.
@@ -93,14 +93,14 @@ The following Mercury "avoid" items are **permitted — and intentional** in the
 **Landing page:**
 > "This is a serious security product. I understand the problem it solves and I trust this team built it well."
 
-**[NullTrust] Dashboard:**
+**[Knock] Dashboard:**
 > "I can see exactly what is happening in my service mesh right now. I know what is blocked, what is at risk, and what to do next."
 
 ---
 
 # 3. Color System
 
-NullTrust uses a **split color strategy**: the landing page follows Mercury's restrained neutral palette; the dashboard uses a dark-first security palette with full semantic color visibility.
+Knock uses a **split color strategy**: the landing page follows Mercury's restrained neutral palette; the dashboard uses a dark-first security palette with full semantic color visibility.
 
 ---
 
@@ -128,7 +128,7 @@ Use a restrained neutral palette.
 | Warning | `#D97706` | Flagged / medium risk |
 | Warning Soft | `#FEF3C7` | Warning background tint |
 
-### [NullTrust] Landing color rule
+### [Knock] Landing color rule
 
 Use approximately:
 
@@ -140,7 +140,7 @@ The landing page should remain readable and credible even with accent colors mut
 
 ---
 
-## 3B. [NullTrust] Dashboard Colors (Dark security palette)
+## 3B. [Knock] Dashboard Colors (Dark security palette)
 
 The dashboard is a live SOC console. Full semantic color visibility is not optional — it is the core product output.
 
@@ -154,7 +154,7 @@ The dashboard is a live SOC console. Full semantic color visibility is not optio
 | Text Muted | `#9CA3AF` | Secondary labels, captions |
 | Text Subtle | `#6B7280` | Tertiary text, timestamps |
 
-### [NullTrust] Dashboard semantic colors
+### [Knock] Dashboard semantic colors
 
 These are **primary information** — not decoration. Never reduce or hide these.
 
@@ -167,7 +167,7 @@ These are **primary information** — not decoration. Never reduce or hide these
 | Live indicator | `#059669` | Real-time connection active |
 | Mock indicator | `#3B82F6` | Mock/demo mode active |
 
-### [NullTrust] Dashboard color rule
+### [Knock] Dashboard color rule
 
 - **60%** dark neutral surfaces
 - **25%** text and structural elements
@@ -388,7 +388,7 @@ Do not put large shadows on every card.
 
 # 10. Surface System
 
-Use a small number of surface levels. NullTrust defines separate surface stacks for the landing page and the dashboard.
+Use a small number of surface levels. Knock defines separate surface stacks for the landing page and the dashboard.
 
 ## Landing page surfaces (Mercury-faithful)
 
@@ -400,7 +400,7 @@ Use a small number of surface levels. NullTrust defines separate surface stacks 
 | Level 3 — Dark feature | `#111827` | Footer, dark CTA sections |
 | Level 4 — Accent | `#FEE2E2` | Red tint backgrounds, alert sections |
 
-## [NullTrust] Dashboard surfaces (Dark security palette)
+## [Knock] Dashboard surfaces (Dark security palette)
 
 | Level | Value | Usage |
 |---|---|---|

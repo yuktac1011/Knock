@@ -62,12 +62,12 @@ func main() {
 	http.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 		start := time.Now()
 
-		srcID := r.Header.Get("X-NullTrust-Source-ID")
-		destID := r.Header.Get("X-NullTrust-Dest-ID")
+		srcID := r.Header.Get("X-Knock-Source-ID")
+		destID := r.Header.Get("X-Knock-Dest-ID")
 
 		if srcID == "" || destID == "" {
 			// Fail-closed default if zero-trust identity headers missing
-			w.Header().Set("X-NullTrust-Reason", "Blocked: Missing X-NullTrust service identity headers")
+			w.Header().Set("X-Knock-Reason", "Blocked: Missing X-Knock service identity headers")
 			http.Error(w, `{"error":"missing_identity_headers"}`, http.StatusForbidden)
 			return
 		}
@@ -76,12 +76,12 @@ func main() {
 		cacheKey := fmt.Sprintf("%s:%s", srcID, destID)
 		if entry, hit := cache.Get(cacheKey); hit {
 			if !entry.Allow {
-				w.Header().Set("X-NullTrust-Reason", entry.Reason)
-				w.Header().Set("X-NullTrust-Cache", "HIT")
+				w.Header().Set("X-Knock-Reason", entry.Reason)
+				w.Header().Set("X-Knock-Cache", "HIT")
 				http.Error(w, fmt.Sprintf(`{"error":"blocked","reason":"%s"}`, entry.Reason), http.StatusForbidden)
 				return
 			}
-			w.Header().Set("X-NullTrust-Cache", "HIT")
+			w.Header().Set("X-Knock-Cache", "HIT")
 			reverseProxy.ServeHTTP(w, r)
 			return
 		}
@@ -100,24 +100,24 @@ func main() {
 		elapsed := time.Since(start).Milliseconds()
 
 		if err != nil || resp.Decision == "block" {
-			reason := "Blocked by NullTrust policy engine"
+			reason := "Blocked by Knock policy engine"
 			if resp != nil {
 				reason = resp.Reason
 			}
 			cache.Set(cacheKey, false, reason)
-			w.Header().Set("X-NullTrust-Reason", reason)
-			w.Header().Set("X-NullTrust-Latency-MS", fmt.Sprintf("%d", elapsed))
+			w.Header().Set("X-Knock-Reason", reason)
+			w.Header().Set("X-Knock-Latency-MS", fmt.Sprintf("%d", elapsed))
 			http.Error(w, fmt.Sprintf(`{"error":"blocked","reason":"%s"}`, reason), http.StatusForbidden)
 			return
 		}
 
 		// Cache allow decision
 		cache.Set(cacheKey, true, resp.Reason)
-		w.Header().Set("X-NullTrust-Latency-MS", fmt.Sprintf("%d", elapsed))
+		w.Header().Set("X-Knock-Latency-MS", fmt.Sprintf("%d", elapsed))
 		reverseProxy.ServeHTTP(w, r)
 	})
 
-	log.Printf("🛡️ NullTrust Go Proxy Sidecar listening on :%s -> Upstream: %s", proxyPort, targetUpstream)
+	log.Printf("🛡️ Knock Go Proxy Sidecar listening on :%s -> Upstream: %s", proxyPort, targetUpstream)
 	if err := http.ListenAndServe(":"+proxyPort, nil); err != nil {
 		log.Fatalf("Proxy failed: %v", err)
 	}

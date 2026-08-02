@@ -1,4 +1,4 @@
-// ── NullTrust Frontend — Type Definitions ──
+// ── Knock Frontend — Type Definitions ──
 
 export type TrustState = 'trusted' | 'flagged' | 'blocked' | 'quarantined';
 export type Verdict = 'ALLOW' | 'FLAGGED' | 'BLOCK';
@@ -17,7 +17,7 @@ export type EventType =
 export interface Service {
   id: string;
   name: string;
-  spiffeId: string;           // e.g. spiffe://nulltrust/ns/default/sa/order-svc
+  spiffeId: string;           // e.g. spiffe://knock/ns/default/sa/order-svc
   trustScore: number;         // 0.0 – 1.0
   trustState: TrustState;
   tokenExpiry: string;        // ISO 8601

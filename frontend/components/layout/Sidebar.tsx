@@ -42,7 +42,7 @@ export function Sidebar({ health = 'yellow', wsStatus = 'mock' }: SidebarProps) 
       <div className="px-6 py-6 border-b-2 border-[#0A0A0A] dark:border-[#262626]">
         <Link href="/" className="flex items-center gap-2 group">
           <span className="font-display font-black text-2xl tracking-tighter uppercase text-[var(--nt-text)] group-hover:text-[#EF4444] transition-colors">
-            NULLTRUST
+            KNOCK
           </span>
           <span className="text-[10px] font-extrabold text-[#FAFAFA] bg-[#0A0A0A] px-1.5 py-0.5 border border-[#0A0A0A] rounded-none">
             SOC

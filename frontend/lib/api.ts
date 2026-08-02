@@ -1,4 +1,4 @@
-// ── NullTrust REST API Client ──
+// ── Knock REST API Client ──
 
 import {
   Service, TrafficGraphData, Incident, AuditLogEntry,
@@ -63,7 +63,7 @@ export async function registerService(payload: ServiceRegisterPayload): Promise<
       id: `svc-${Date.now()}`,
       serviceId: `sid-${payload.name}`,
       serviceName: payload.name,
-      spiffeId: `spiffe://nulltrust/ns/${payload.namespace ?? 'production'}/sa/${payload.name}`,
+      spiffeId: `spiffe://knock/ns/${payload.namespace ?? 'production'}/sa/${payload.name}`,
       publicKeyHash: `ed25519:${Math.random().toString(36).substring(2, 12)}`,
       isRevoked: false,
       lastRotated: new Date().toISOString(),
@@ -158,7 +158,7 @@ export async function createPolicy(name: string, regoSource: string, conditions:
     version: 1,
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString(),
-    author: 'admin@nulltrust.io',
+    author: 'admin@knock.io',
   }));
 }
 
@@ -194,7 +194,7 @@ export async function activatePolicy(policyId: string, signature: string, public
     name: 'Activated Policy',
     status: 'active',
     conditions: ['time_window', 'spiffe_intent'],
-    regoSource: 'package nulltrust.allow\ndefault allow = false',
+    regoSource: 'package knock.allow\ndefault allow = false',
     version: 2,
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString(),
