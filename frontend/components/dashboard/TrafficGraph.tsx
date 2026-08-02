@@ -120,13 +120,15 @@ export function TrafficGraph({ data, onNodeClick, replayIncident, className }: T
           node.isQuarantined || node.trustScore < 0.3 ? '#EF4444' :
           node.trustScore < 0.7 ? '#CA8A04' : '#16A34A';
 
-        // Node Outer Border Frame
+        // Node Circle Frame
+        ctx.beginPath();
+        ctx.arc(pos.x, pos.y, 24, 0, Math.PI * 2);
         ctx.fillStyle = '#0A0A0A';
-        ctx.fillRect(pos.x - 24, pos.y - 24, 48, 48);
+        ctx.fill();
 
         ctx.strokeStyle = isReplayNode ? '#EF4444' : color;
         ctx.lineWidth = isReplayNode ? 3 : 2;
-        ctx.strokeRect(pos.x - 24, pos.y - 24, 48, 48);
+        ctx.stroke();
 
         // Node Name Label
         ctx.fillStyle = '#FAFAFA';
@@ -157,7 +159,7 @@ export function TrafficGraph({ data, onNodeClick, replayIncident, className }: T
           <h2 className="text-xs font-extrabold uppercase tracking-wider font-display text-[#FAFAFA] flex items-center gap-2">
             Live Service Mesh Graph
             {isPlayingReplay && (
-              <span className="bg-[#EF4444] text-[#FAFAFA] text-[9px] px-1.5 py-0.5 animate-pulse">
+              <span className="bg-[#EF4444] text-[#FAFAFA] text-[9px] px-1.5 py-0.5 rounded-full animate-pulse">
                 🎬 REPLAYING ATTACK PATH
               </span>
             )}
@@ -167,9 +169,9 @@ export function TrafficGraph({ data, onNodeClick, replayIncident, className }: T
           </p>
         </div>
         <div className="flex items-center gap-3 text-[10px] font-mono text-gray-400">
-          <span className="flex items-center gap-1"><span className="w-2 h-2 bg-[#16A34A]" /> Allow</span>
-          <span className="flex items-center gap-1"><span className="w-2 h-2 bg-[#CA8A04]" /> Flagged</span>
-          <span className="flex items-center gap-1"><span className="w-2 h-2 bg-[#EF4444]" /> Blocked</span>
+          <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-[#16A34A]" /> Allow</span>
+          <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-[#CA8A04]" /> Flagged</span>
+          <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-[#EF4444]" /> Blocked</span>
         </div>
       </div>
 

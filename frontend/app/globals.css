@@ -69,10 +69,9 @@
   --color-vb-border:        #0A0A0A;
 }
 
-/* ── Universal Sharp 0px Border-Radius Override ── */
+/* ── Universal Reset & Sizing ── */
 *, *::before, *::after {
   box-sizing: border-box;
-  border-radius: 0px !important;
 }
 
 html {

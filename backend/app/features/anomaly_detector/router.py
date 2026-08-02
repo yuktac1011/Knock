@@ -190,3 +190,37 @@ async def get_mesh_call_graph(db: AsyncSession = Depends(get_db)):
             for edge in edges
         ]
     }
+
+@router.post("/mesh/evaluate-edge")
+async def evaluate_mesh_edge(
+    payload: dict,
+    db: AsyncSession = Depends(get_db)
+):
+    """
+    Graph Intelligence Edge Evaluator (REQ-3.3.4):
+    Evaluates whether a call graph edge exists in baseline topology or represents novel lateral movement.
+    """
+    src_str = payload.get("source_service_id") or payload.get("source")
+    dst_str = payload.get("dest_service_id") or payload.get("dest")
+
+    if not src_str or not dst_str:
+        raise HTTPException(status_code=400, detail="Missing source_service_id or dest_service_id.")
+
+    try:
+        src_id = uuid.UUID(src_str) if "-" in src_str and len(src_str) == 36 else uuid.uuid5(uuid.NAMESPACE_DNS, src_str)
+        dst_id = uuid.UUID(dst_str) if "-" in dst_str and len(dst_str) == 36 else uuid.uuid5(uuid.NAMESPACE_DNS, dst_str)
+    except Exception:
+        src_id = uuid.uuid5(uuid.NAMESPACE_DNS, src_str)
+        dst_id = uuid.uuid5(uuid.NAMESPACE_DNS, dst_str)
+
+    is_novel, edge = await GraphIntelligenceService.evaluate_graph_edge(db, src_id, dst_id)
+
+    return {
+        "source_service_id": src_str,
+        "dest_service_id": dst_str,
+        "is_novel_edge": is_novel,
+        "is_graph_violation": is_novel,
+        "call_count": edge.call_count if edge else 1,
+        "verdict": "BLOCK" if is_novel else "ALLOW",
+        "reason": "Graph-unreachable edge violation: source service has no baseline topology path to destination." if is_novel else "Valid baseline topology call graph edge."
+    }

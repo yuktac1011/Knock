@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NullTrust Sentinel Fusion Engine</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: { darkbg: '#050B14', cardbg: '#0A111F', accent: '#3B82F6', danger: '#EF4444' }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #050B14;
+            color: #E5E7EB;
+            font-family: 'Segoe UI', system-ui, sans-serif;
+        }
+
+        .bar-bg {
+            background-color: #1E293B;
+            border-radius: 999px;
+            overflow: hidden;
+            height: 8px;
+        }
+
+        .bar-fill {
+            height: 100%;
+            transition: width 0.5s ease-out, background-color 0.5s ease;
+        }
+
+        .glow-red {
+            box-shadow: 0 0 20px rgba(239, 68, 68, 0.6);
+            border-color: #EF4444;
+        }
+
+        .glow-green {
+            box-shadow: 0 0 20px rgba(16, 185, 129, 0.4);
+            border-color: #10B981;
+        }
+
+        .glow-yellow {
+            box-shadow: 0 0 20px rgba(245, 158, 11, 0.4);
+            border-color: #F59E0B;
+        }
+    </style>
+</head>
+
+<body class="min-h-screen flex flex-col p-6 space-y-6">
+
+    <!-- Header -->
+    <header class="flex items-center justify-between border-b border-gray-800 pb-4">
+        <div>
+            <h1 class="text-3xl font-bold text-white flex items-center tracking-wide">
+                <i class="fa-solid fa-atom text-blue-500 mr-3 animate-spin-slow" style="animation-duration: 4s;"></i>
+                SentinelScore Fusion Engine
+            </h1>
+            <p class="text-gray-400 text-sm mt-1">Harmonic Physics • Cadence Biometrics • Shannon Entropy • AIS Immune
+                System</p>
+        </div>
+        <div id="decision-box"
+            class="px-8 py-3 rounded-lg border-2 border-gray-700 bg-cardbg text-xl font-bold text-gray-500 text-center w-48 transition-all duration-300">
+            AWAITING
+        </div>
+    </header>
+
+    <!-- Top Row: Trust Physics & Sentinel Score -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- Trust Momentum Physics -->
+        <div class="bg-cardbg border border-gray-800 rounded-xl p-5 col-span-2">
+            <h2 class="text-sm font-bold text-blue-400 uppercase tracking-wider mb-4"><i
+                    class="fa-solid fa-wave-square mr-2"></i>Trust Momentum Physics (Mass-Spring-Damper)</h2>
+            <div class="flex items-center justify-between">
+                <div class="text-center w-1/3">
+                    <p class="text-xs text-gray-400 mb-1">Position: Trust(t)</p>
+                    <p id="trust-val" class="text-5xl font-mono text-emerald-400">1.000</p>
+                </div>
+                <div class="text-center w-1/3 border-l border-r border-gray-800 px-4">
+                    <p class="text-xs text-gray-400 mb-1">Velocity: v(t)</p>
+                    <p id="vel-val" class="text-3xl font-mono text-gray-300">0.000</p>
+                </div>
+                <div class="text-center w-1/3">
+                    <p class="text-xs text-gray-400 mb-1">Damping (γ) / Spring (k)</p>
+                    <p class="text-xl font-mono text-gray-500">0.85 / 0.12</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Fused Sentinel Score -->
+        <div class="bg-cardbg border border-gray-800 rounded-xl p-5 flex flex-col items-center justify-center relative">
+            <h2 class="text-sm font-bold text-purple-400 uppercase tracking-wider absolute top-5 left-5"><i
+                    class="fa-solid fa-brain mr-2"></i>Fused SentinelScore</h2>
+            <div class="mt-6 text-center">
+                <p id="sentinel-val" class="text-6xl font-bold font-mono text-white">0.00</p>
+                <p class="text-xs text-gray-400 mt-2">Scale: 0.0 (Clean) to 1.0 (Attack)</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Middle Row: The 4 Mathematical Engines -->
+    <div class="grid grid-cols-1 md:grid-cols-4 gap-6">
+
+        <!-- Graph -->
+        <div class="bg-cardbg border border-gray-800 rounded-xl p-4">
+            <h3 class="text-xs font-bold text-gray-300 mb-3"><i
+                    class="fa-solid fa-circle-nodes text-blue-400 mr-2"></i>Graph Topology</h3>
+            <div class="flex justify-between text-xs mb-1"><span id="graph-lbl">Known Edge</span><span
+                    id="graph-score">0.00</span></div>
+            <div class="bar-bg">
+                <div id="graph-bar" class="bar-fill bg-blue-500" style="width: 0%"></div>
+            </div>
+        </div>
+
+        <!-- Cadence -->
+        <div class="bg-cardbg border border-gray-800 rounded-xl p-4">
+            <h3 class="text-xs font-bold text-gray-300 mb-3"><i
+                    class="fa-solid fa-stopwatch text-amber-400 mr-2"></i>Cadence Biometrics</h3>
+            <div class="flex justify-between text-xs mb-1"><span id="cadence-lbl">KL Div: 0.0</span><span
+                    id="cadence-score">0.00</span></div>
+            <div class="bar-bg">
+                <div id="cadence-bar" class="bar-fill bg-amber-500" style="width: 0%"></div>
+            </div>
+        </div>
+
+        <!-- Entropy -->
+        <div class="bg-cardbg border border-gray-800 rounded-xl p-4">
+            <h3 class="text-xs font-bold text-gray-300 mb-3"><i
+                    class="fa-solid fa-barcode text-indigo-400 mr-2"></i>Payload Entropy</h3>
+            <div class="flex justify-between text-xs mb-1"><span id="entropy-lbl">Delta: 0.0σ</span><span
+                    id="entropy-score">0.00</span></div>
+            <div class="bar-bg">
+                <div id="entropy-bar" class="bar-fill bg-indigo-500" style="width: 0%"></div>
+            </div>
+        </div>
+
+        <!-- AIS Immune System -->
+        <div class="bg-cardbg border border-gray-800 rounded-xl p-4">
+            <h3 class="text-xs font-bold text-gray-300 mb-3"><i class="fa-solid fa-virus text-rose-400 mr-2"></i>AIS
+                Negative Selection</h3>
+            <div class="flex justify-between text-xs mb-1"><span id="ais-lbl">T-Cells matched: 0</span><span
+                    id="ais-score">0.00</span></div>
+            <div class="bar-bg">
+                <div id="ais-bar" class="bar-fill bg-rose-500" style="width: 0%"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bottom Row: Interactive Test Console & Sliders -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 flex-1">
+
+        <!-- Live Request Injector -->
+        <div class="bg-cardbg border border-gray-800 rounded-xl p-5">
+            <h2 class="text-sm font-bold text-white mb-4"><i class="fa-solid fa-terminal text-emerald-400 mr-2"></i>Live
+                Traffic Injector</h2>
+
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-xs text-gray-400 mb-1">Target Destination (Topology)</label>
+                    <select id="input-dest"
+                        class="w-full bg-darkbg border border-gray-700 rounded p-2 text-xs text-white">
+                        <option value="KNOWN">Known Destination (Baseline OK)</option>
+                        <option value="UNKNOWN">Random Unknown UUID (Novel Edge!)</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs text-gray-400 mb-1">Inter-Arrival Time (Cadence ms)</label>
+                    <input id="input-iat" type="number" value="120.5"
+                        class="w-full bg-darkbg border border-gray-700 rounded p-2 text-xs text-white">
+                </div>
+                <div>
+                    <label class="block text-xs text-gray-400 mb-1">Payload Data (Entropy & Immune System)</label>
+                    <textarea id="input-payload" rows="3"
+                        class="w-full bg-darkbg border border-gray-700 rounded p-2 text-xs text-white font-mono">{"user_id": 12345, "action": "login"}</textarea>
+                </div>
+            </div>
+
+            <div class="flex space-x-3 mt-5">
+                <button onclick="setNormalProfile()"
+                    class="flex-1 bg-gray-800 hover:bg-gray-700 text-gray-300 text-xs font-bold py-2.5 rounded transition">Load
+                    "Normal" Profile</button>
+                <button onclick="setAttackProfile()"
+                    class="flex-1 bg-gray-800 hover:bg-gray-700 text-rose-400 text-xs font-bold py-2.5 rounded transition">Load
+                    "Zero-Day Attack" Profile</button>
+            </div>
+            <button onclick="fireRequest()"
+                class="w-full bg-blue-600 hover:bg-blue-500 text-white text-sm font-bold py-3 rounded mt-3 transition shadow-lg shadow-blue-900/50">FIRE
+                SENTINEL EVALUATION</button>
+        </div>
+
+        <!-- Live Weight Tuning -->
+        <div class="bg-cardbg border border-gray-800 rounded-xl p-5">
+            <h2 class="text-sm font-bold text-white mb-4"><i class="fa-solid fa-sliders text-amber-400 mr-2"></i>Live
+                Bayesian Weight Tuning</h2>
+            <p class="text-xs text-gray-400 mb-6">Adjusting these weights changes how the SentinelScore fuses the 4
+                algorithms in real-time.</p>
+
+            <div class="space-y-5">
+                <div>
+                    <div class="flex justify-between text-xs text-gray-300 mb-1"><span>Graph Topology Weight</span><span
+                            id="w-graph-val">0.3</span></div>
+                    <input type="range" id="w-graph" min="0" max="1" step="0.1" value="0.3"
+                        class="w-full accent-blue-500"
+                        oninput="document.getElementById('w-graph-val').innerText=this.value">
+                </div>
+                <div>
+                    <div class="flex justify-between text-xs text-gray-300 mb-1"><span>Cadence Biometrics
+                            Weight</span><span id="w-cadence-val">0.2</span></div>
+                    <input type="range" id="w-cadence" min="0" max="1" step="0.1" value="0.2"
+                        class="w-full accent-amber-500"
+                        oninput="document.getElementById('w-cadence-val').innerText=this.value">
+                </div>
+                <div>
+                    <div class="flex justify-between text-xs text-gray-300 mb-1"><span>Payload Entropy
+                            Weight</span><span id="w-entropy-val">0.2</span></div>
+                    <input type="range" id="w-entropy" min="0" max="1" step="0.1" value="0.2"
+                        class="w-full accent-indigo-500"
+                        oninput="document.getElementById('w-entropy-val').innerText=this.value">
+                </div>
+                <div>
+                    <div class="flex justify-between text-xs text-gray-300 mb-1"><span>AIS Immune System
+                            Weight</span><span id="w-ais-val">0.3</span></div>
+                    <input type="range" id="w-ais" min="0" max="1" step="0.1" value="0.3" class="w-full accent-rose-500"
+                        oninput="document.getElementById('w-ais-val').innerText=this.value">
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        const API = '/v1';
+        let srcId = "";
+        let destId = "";
+
+        // 1. Initialize Identities on Load
+        async function init() {
+            try {
+                // Pre-register two services just for this demo tab
+                const r1 = await fetch(`${API}/services/register`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: `sentinel-src-${Date.now()}` }) });
+                const r2 = await fetch(`${API}/services/register`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: `sentinel-dest-${Date.now()}` }) });
+
+                srcId = (await r1.json()).service_id;
+                destId = (await r2.json()).service_id;
+                console.log("Registered Src:", srcId, "Dest:", destId);
+            } catch (e) { console.error(e); }
+        }
+
+        // 2. Profile Loaders
+        function setNormalProfile() {
+            document.getElementById('input-dest').value = "KNOWN";
+            document.getElementById('input-iat').value = 125.0;
+            document.getElementById('input-payload').value = '{"user_id": 12345, "action": "login"}';
+        }
+
+        function setAttackProfile() {
+            document.getElementById('input-dest').value = "UNKNOWN";
+            document.getElementById('input-iat').value = 1.2; // Machine speed burst
+            document.getElementById('input-payload').value = 'SELECT * FROM users WHERE id=1; DROP TABLE users;';
+        }
+
+        // Generate random UUID for "Unknown Topology"
+        function uuidv4() { return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function (c) { var r = Math.random() * 16 | 0, v = c == 'x' ? r : (r & 0x3 | 0x8); return v.toString(16); }); }
+
+        // 3. Fire Request & Update UI
+        async function fireRequest() {
+            const isKnownDest = document.getElementById('input-dest').value === "KNOWN";
+            const targetDest = isKnownDest ? destId : uuidv4();
+
+            const payload = {
+                dest_service_id: targetDest,
+                inter_arrival_time_ms: parseFloat(document.getElementById('input-iat').value),
+                payload_data: document.getElementById('input-payload').value,
+                weights: {
+                    graph_weight: parseFloat(document.getElementById('w-graph').value),
+                    cadence_weight: parseFloat(document.getElementById('w-cadence').value),
+                    entropy_weight: parseFloat(document.getElementById('w-entropy').value),
+                    ais_weight: parseFloat(document.getElementById('w-ais').value)
+                }
+            };
+
+            try {
+                const res = await fetch(`${API}/sentinel/${srcId}/evaluate`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const data = await res.json();
+                updateUI(data);
+            } catch (err) {
+                console.error(err);
+                alert("Failed to hit API. Is the FastAPI server running?");
+            }
+        }
+
+        function updateUI(data) {
+            // 1. Update Sentinel Score & Decision Box
+            const score = data.sentinel_score.toFixed(3);
+            document.getElementById('sentinel-val').innerText = score;
+
+            const dBox = document.getElementById('decision-box');
+            dBox.innerText = data.decision;
+            dBox.className = "px-8 py-3 rounded-lg border-2 text-xl font-bold transition-all duration-300 w-48 text-center";
+
+            if (data.decision === "BLOCK") dBox.classList.add('bg-red-900/30', 'text-red-400', 'glow-red');
+            else if (data.decision === "FLAG") dBox.classList.add('bg-amber-900/30', 'text-amber-400', 'glow-yellow');
+            else dBox.classList.add('bg-emerald-900/30', 'text-emerald-400', 'glow-green');
+
+            // 2. Update Physics
+            document.getElementById('trust-val').innerText = data.new_trust_state.toFixed(3);
+
+            // Calculate velocity roughly for UI based on trust drop
+            const oldTrust = parseFloat(document.getElementById('trust-val').innerText);
+            let vel = data.new_trust_state - oldTrust;
+            if (data.decision === "BLOCK") vel = -0.35; // Simulate impulse
+            else if (data.decision === "ALLOW") vel = +0.05;
+
+            const velEl = document.getElementById('vel-val');
+            velEl.innerText = vel > 0 ? `+${vel.toFixed(3)}` : vel.toFixed(3);
+            velEl.className = `text-3xl font-mono ${vel < 0 ? 'text-red-400' : 'text-emerald-400'}`;
+
+            // 3. Update The 4 Engines
+            const b = data.signal_breakdown;
+
+            // Graph
+            document.getElementById('graph-lbl').innerText = b.graph_intelligence.is_novel ? "NOVEL EDGE!" : "Known Edge";
+            document.getElementById('graph-lbl').style.color = b.graph_intelligence.is_novel ? "#EF4444" : "#94A3B8";
+            document.getElementById('graph-score').innerText = b.graph_intelligence.normalized_score.toFixed(2);
+            document.getElementById('graph-bar').style.width = `${b.graph_intelligence.normalized_score * 100}%`;
+            document.getElementById('graph-bar').style.backgroundColor = b.graph_intelligence.is_novel ? "#EF4444" : "#3B82F6";
+
+            // Cadence
+            document.getElementById('cadence-lbl').innerText = `KL Div: ${b.cadence_biometrics.kl_divergence.toFixed(2)}`;
+            document.getElementById('cadence-score').innerText = b.cadence_biometrics.normalized_score.toFixed(2);
+            document.getElementById('cadence-bar').style.width = `${b.cadence_biometrics.normalized_score * 100}%`;
+
+            // Entropy
+            document.getElementById('entropy-lbl').innerText = `Delta: ${b.payload_entropy.delta.toFixed(2)}`;
+            document.getElementById('entropy-score').innerText = b.payload_entropy.normalized_score.toFixed(2);
+            document.getElementById('entropy-bar').style.width = `${b.payload_entropy.normalized_score * 100}%`;
+
+            // AIS
+            const aisMatchStr = b.immune_system_ais.is_anomaly ? `Matches: [${b.immune_system_ais.matched_detectors.join(', ')}]` : "0 T-Cells matched";
+            document.getElementById('ais-lbl').innerText = aisMatchStr;
+            document.getElementById('ais-score').innerText = b.immune_system_ais.normalized_score.toFixed(2);
+            document.getElementById('ais-bar').style.width = `${b.immune_system_ais.normalized_score * 100}%`;
+        }
+
+        // Run Init
+        window.onload = init;
+
+    </script>
+</body>
+
+</html>

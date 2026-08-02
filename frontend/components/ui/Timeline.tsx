@@ -18,9 +18,9 @@ export function Timeline({ incidents, onIncidentClick, className }: TimelineProp
           className="relative cursor-pointer group"
           onClick={() => onIncidentClick?.(inc)}
         >
-          {/* Timeline Node Square Block */}
+          {/* Timeline Node Dot */}
           <span className={clsx(
-            'absolute -left-[31px] top-3.5 flex items-center justify-center w-3.5 h-3.5 rounded-none border border-[#0A0A0A]',
+            'absolute -left-[31px] top-3.5 flex items-center justify-center w-3.5 h-3.5 rounded-full border border-[#0A0A0A]',
             inc.verdict === 'BLOCK'   ? 'bg-[#EF4444]' :
             inc.verdict === 'FLAGGED' ? 'bg-[#CA8A04]' : 'bg-[#16A34A]',
           )} />

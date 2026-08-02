@@ -3,10 +3,13 @@
 import { useState } from 'react';
 import { DashboardShell } from '@/components/layout/DashboardShell';
 import { Card, Button, Badge } from '@/components/ui';
-import { AttackType, AttackResult } from '@/lib/types';
+import { ServiceRegistryPanel } from '@/components/dashboard/ServiceRegistryPanel';
+import { AttackType, AttackResult, Service } from '@/lib/types';
 import {
   registerService, triggerBreachAttempt, ingestTrafficEvent,
-  createPolicy, generatePolicyKeysAndSign
+  createPolicy, generatePolicyKeysAndSign, applyTrustImpulse, getTrustPhysicsState,
+  recordCadenceInterval, getCadenceFingerprint, analyzePayloadEntropy,
+  evaluateImmuneResponse, evaluateGraphEdge, getMeshCallGraph
 } from '@/lib/api';
 import { sounds } from '@/lib/audio';
 import { clsx } from 'clsx';
@@ -43,14 +46,24 @@ export default function PlaygroundPage() {
   const [lastResult, setLastResult] = useState<AttackResult | null>(null);
   const [buttonPressed, setButtonPressed] = useState(false);
   const [attackStage, setAttackStage] = useState<string>('Ready to test threat vectors.');
+  const [registeredServices, setRegisteredServices] = useState<Service[]>([]);
 
   // Form Controls for index.html Consoles
+  const [selectedServiceId, setSelectedServiceId] = useState<string>('auth-svc');
   const [svcNameInput, setSvcNameInput] = useState('payments-service');
   const [payloadBytesInput, setPayloadBytesInput] = useState(15000);
   const [hourInput, setHourInput] = useState(3);
-  const [regoRuleInput, setRegoRuleInput] = useState('package nulltrust.allow\ndefault allow = false');
+  const [regoRuleInput, setRegoRuleInput] = useState('package knock.allow\ndefault allow = false');
   const [apiConsoleOutput, setApiConsoleOutput] = useState<string>('Ready. Click any test console button below.');
   const [loadingConsole, setLoadingConsole] = useState<string | null>(null);
+
+  // Form Controls for Flagship Feature Consoles
+  const [impulseInput, setImpulseInput] = useState<number>(0.85);
+  const [interArrivalInput, setInterArrivalInput] = useState<number>(3.5);
+  const [entropyPayloadInput, setEntropyPayloadInput] = useState<string>('{"user_id": 12345, "compressed_blob": "eJzzN7W0sDCxAAAA3wDh"}');
+  const [aisPayloadInput, setAisPayloadInput] = useState<string>('{"query": "SELECT * FROM users WHERE 1=1 UNION SELECT credit_card FROM payments--"}');
+  const [graphSrcInput, setGraphSrcInput] = useState<string>('inventory-svc');
+  const [graphDstInput, setGraphDstInput] = useState<string>('auth-svc');
 
   const logConsole = (data: unknown) => {
     setApiConsoleOutput(JSON.stringify(data, null, 2));
@@ -228,6 +241,94 @@ export default function PlaygroundPage() {
     }
   };
 
+  // Flagship 1: Trust Momentum Engine Impulse
+  const handleApplyImpulse = async () => {
+    setLoadingConsole('impulse');
+    sounds.playQuarantine();
+    try {
+      const res = await applyTrustImpulse('auth-svc', impulseInput, 1.0);
+      logConsole(res);
+    } catch (e) {
+      logConsole({ error: String(e) });
+    } finally {
+      setLoadingConsole(null);
+    }
+  };
+
+  // Flagship 2: Cadence Fingerprinting Record
+  const handleRecordCadence = async () => {
+    setLoadingConsole('cadence');
+    if (interArrivalInput < 5 || interArrivalInput > 500) sounds.playBlock();
+    else sounds.playAllow();
+
+    try {
+      const res = await recordCadenceInterval('order-svc', interArrivalInput);
+      logConsole(res);
+    } catch (e) {
+      logConsole({ error: String(e) });
+    } finally {
+      setLoadingConsole(null);
+    }
+  };
+
+  // Flagship 3: Payload Shannon Entropy Analysis
+  const handleAnalyzeEntropy = async () => {
+    setLoadingConsole('entropy');
+    try {
+      const res = await analyzePayloadEntropy('payment-svc', entropyPayloadInput);
+      if (res.is_anomaly) sounds.playBlock();
+      else sounds.playAllow();
+      logConsole(res);
+    } catch (e) {
+      logConsole({ error: String(e) });
+    } finally {
+      setLoadingConsole(null);
+    }
+  };
+
+  // Flagship 4: AIS Biological Negative Selection
+  const handleEvaluateAIS = async () => {
+    setLoadingConsole('ais');
+    try {
+      const res = await evaluateImmuneResponse('payment-svc', aisPayloadInput);
+      if (res.is_non_self_anomaly) sounds.playQuarantine();
+      else sounds.playAllow();
+      logConsole(res);
+    } catch (e) {
+      logConsole({ error: String(e) });
+    } finally {
+      setLoadingConsole(null);
+    }
+  };
+
+  // Flagship 5: Graph Intelligence Edge Topology Evaluator
+  const handleEvaluateGraphEdge = async () => {
+    setLoadingConsole('graph_edge');
+    try {
+      const res = await evaluateGraphEdge(graphSrcInput, graphDstInput);
+      if (res.is_novel_edge) sounds.playBlock();
+      else sounds.playAllow();
+      logConsole(res);
+    } catch (e) {
+      logConsole({ error: String(e) });
+    } finally {
+      setLoadingConsole(null);
+    }
+  };
+
+  const handleFetchCallGraph = async () => {
+    setLoadingConsole('fetch_graph');
+    sounds.playAllow();
+    try {
+      const res = await getMeshCallGraph();
+      logConsole(res);
+    } catch (e) {
+      logConsole({ error: String(e) });
+    } finally {
+      setLoadingConsole(null);
+    }
+  };
+
   return (
     <DashboardShell title="Threat Attack Simulator & Playground">
       <div className="space-y-8">
@@ -242,7 +343,7 @@ export default function PlaygroundPage() {
                 HAND THIS LAPTOP TO A JUDGE.
               </h2>
               <p className="text-xs text-gray-300 font-body uppercase tracking-wider">
-                Say: <span className="text-[#EF4444] font-bold">"Press the big red button to break the mesh."</span> Watch NullTrust isolate the compromised node instantly.
+                Say: <span className="text-[#EF4444] font-bold">"Press the big red button to break the mesh."</span> Watch Knock isolate the compromised node instantly.
               </p>
             </div>
 
@@ -272,6 +373,9 @@ export default function PlaygroundPage() {
             <p className="text-gray-300">{attackStage}</p>
           </div>
         </div>
+
+        {/* ── Dynamic Microservice Registry & Management Panel ── */}
+        <ServiceRegistryPanel onServicesUpdated={setRegisteredServices} />
 
         {/* ── Comprehensive API Test Console (Merged from index.html) ── */}
         <div className="border-4 border-[#0A0A0A] dark:border-[#262626] bg-[var(--nt-surface)] p-6 space-y-6 font-mono">
@@ -399,6 +503,165 @@ export default function PlaygroundPage() {
                 >
                   Sign Ed25519
                 </Button>
+              </div>
+            </div>
+          </div>
+
+          {/* Flagship Feature Consoles (4 Advanced Core Engines) */}
+          <div className="pt-4 border-t-2 border-[#0A0A0A] dark:border-[#262626]">
+            <span className="text-xs font-black uppercase text-[#EF4444] tracking-widest block mb-4">
+              FLAGSHIP ZERO-TRUST CORE ENGINES
+            </span>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+              {/* 4. Trust Physics Engine */}
+              <div className="border-2 border-[#0A0A0A] dark:border-[#262626] bg-[var(--nt-bg)] p-4 space-y-3">
+                <span className="text-xs font-black text-[#EF4444] uppercase tracking-wider block">
+                  4. Trust Physics
+                </span>
+                <div>
+                  <label className="block text-[10px] text-gray-500 font-bold uppercase mb-1">Anomaly Kick (0-1)</label>
+                  <input
+                    type="number"
+                    step="0.05"
+                    min="0"
+                    max="1"
+                    value={impulseInput}
+                    onChange={(e) => setImpulseInput(Number(e.target.value))}
+                    className="w-full bg-[var(--nt-surface)] border-2 border-[#0A0A0A] p-2 text-xs font-bold text-[var(--nt-text)]"
+                  />
+                </div>
+                <Button
+                  size="sm"
+                  variant="danger"
+                  className="w-full text-[10px]"
+                  loading={loadingConsole === 'impulse'}
+                  onClick={handleApplyImpulse}
+                >
+                  POST /impulse
+                </Button>
+              </div>
+
+              {/* 5. Cadence Fingerprinting */}
+              <div className="border-2 border-[#0A0A0A] dark:border-[#262626] bg-[var(--nt-bg)] p-4 space-y-3">
+                <span className="text-xs font-black text-[#10B981] uppercase tracking-wider block">
+                  5. Cadence Fingerprint
+                </span>
+                <div>
+                  <label className="block text-[10px] text-gray-500 font-bold uppercase mb-1">Interval IAT (ms)</label>
+                  <input
+                    type="number"
+                    step="0.5"
+                    value={interArrivalInput}
+                    onChange={(e) => setInterArrivalInput(Number(e.target.value))}
+                    className="w-full bg-[var(--nt-surface)] border-2 border-[#0A0A0A] p-2 text-xs font-bold text-[var(--nt-text)]"
+                  />
+                </div>
+                <Button
+                  size="sm"
+                  variant="primary"
+                  className="w-full text-[10px]"
+                  loading={loadingConsole === 'cadence'}
+                  onClick={handleRecordCadence}
+                >
+                  POST /cadence
+                </Button>
+              </div>
+
+              {/* 6. Payload Shannon Entropy */}
+              <div className="border-2 border-[#0A0A0A] dark:border-[#262626] bg-[var(--nt-bg)] p-4 space-y-3">
+                <span className="text-xs font-black text-[#EC4899] uppercase tracking-wider block">
+                  6. Shannon Entropy
+                </span>
+                <div>
+                  <label className="block text-[10px] text-gray-500 font-bold uppercase mb-1">Payload String</label>
+                  <input
+                    type="text"
+                    value={entropyPayloadInput}
+                    onChange={(e) => setEntropyPayloadInput(e.target.value)}
+                    className="w-full bg-[var(--nt-surface)] border-2 border-[#0A0A0A] p-2 text-xs font-bold text-[var(--nt-text)]"
+                  />
+                </div>
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  className="w-full text-[10px]"
+                  loading={loadingConsole === 'entropy'}
+                  onClick={handleAnalyzeEntropy}
+                >
+                  POST /entropy
+                </Button>
+              </div>
+
+              {/* 7. AIS Negative Selection */}
+              <div className="border-2 border-[#0A0A0A] dark:border-[#262626] bg-[var(--nt-bg)] p-4 space-y-3">
+                <span className="text-xs font-black text-[#6366F1] uppercase tracking-wider block">
+                  7. AIS Immune System
+                </span>
+                <div>
+                  <label className="block text-[10px] text-gray-500 font-bold uppercase mb-1">Pattern Evaluator</label>
+                  <input
+                    type="text"
+                    value={aisPayloadInput}
+                    onChange={(e) => setAisPayloadInput(e.target.value)}
+                    className="w-full bg-[var(--nt-surface)] border-2 border-[#0A0A0A] p-2 text-xs font-bold text-[var(--nt-text)]"
+                  />
+                </div>
+                <Button
+                  size="sm"
+                  variant="danger"
+                  className="w-full text-[10px]"
+                  loading={loadingConsole === 'ais'}
+                  onClick={handleEvaluateAIS}
+                >
+                  POST /evaluate
+                </Button>
+              </div>
+
+              {/* 8. Graph Intelligence Topology */}
+              <div className="border-2 border-[#0A0A0A] dark:border-[#262626] bg-[var(--nt-bg)] p-4 space-y-3">
+                <span className="text-xs font-black text-[#F59E0B] uppercase tracking-wider block">
+                  8. Graph Intelligence
+                </span>
+                <div className="grid grid-cols-2 gap-1">
+                  <div>
+                    <label className="block text-[9px] text-gray-500 font-bold uppercase mb-1">Src</label>
+                    <input
+                      type="text"
+                      value={graphSrcInput}
+                      onChange={(e) => setGraphSrcInput(e.target.value)}
+                      className="w-full bg-[var(--nt-surface)] border-2 border-[#0A0A0A] p-1.5 text-[11px] font-bold text-[var(--nt-text)]"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[9px] text-gray-500 font-bold uppercase mb-1">Dst</label>
+                    <input
+                      type="text"
+                      value={graphDstInput}
+                      onChange={(e) => setGraphDstInput(e.target.value)}
+                      className="w-full bg-[var(--nt-surface)] border-2 border-[#0A0A0A] p-1.5 text-[11px] font-bold text-[var(--nt-text)]"
+                    />
+                  </div>
+                </div>
+                <div className="flex gap-1 pt-0.5">
+                  <Button
+                    size="sm"
+                    variant="danger"
+                    className="flex-1 text-[9px] px-1"
+                    loading={loadingConsole === 'graph_edge'}
+                    onClick={handleEvaluateGraphEdge}
+                  >
+                    Eval Edge
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    className="flex-1 text-[9px] px-1"
+                    loading={loadingConsole === 'fetch_graph'}
+                    onClick={handleFetchCallGraph}
+                  >
+                    Get Graph
+                  </Button>
+                </div>
               </div>
             </div>
           </div>

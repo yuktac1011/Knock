@@ -8,7 +8,7 @@ export function CTASection() {
       {/* Act 14 Status Header */}
       <div className="flex items-center justify-between font-mono text-xs text-gray-400">
         <div className="flex items-center gap-3">
-          <span className="w-2 h-2 bg-[#16A34A] animate-live-blink" />
+          <span className="w-2 h-2 rounded-full bg-[#16A34A] animate-live-blink" />
           <span className="text-[#FAFAFA] font-bold">REQUEST / 008421</span>
         </div>
         <span className="text-[#16A34A] font-extrabold uppercase tracking-widest border border-[#16A34A] px-2 py-0.5">

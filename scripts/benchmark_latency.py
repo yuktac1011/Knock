@@ -6,7 +6,7 @@ import numpy as np
 API_URL = "http://localhost:8000/v1"
 
 async def run_benchmark_load():
-    print("🚀 Starting NullTrust Latency Benchmark (Sidecar Proxy Cache Model)...")
+    print("🚀 Starting Knock Latency Benchmark (Sidecar Proxy Cache Model)...")
 
     async with httpx.AsyncClient(timeout=30.0) as client:
         # 1. Fetch existing services or register if empty

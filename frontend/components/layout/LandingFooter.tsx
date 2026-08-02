@@ -31,7 +31,7 @@ export function LandingFooter() {
         </div>
 
         <div className="text-[10px] text-gray-600 font-mono">
-          NULLTRUST ZERO-TRUST PLATFORM © 2026
+          KNOCK ZERO-TRUST PLATFORM © 2026
         </div>
       </div>
     </footer>

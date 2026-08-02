@@ -1,4 +1,4 @@
-// ── NullTrust Frontend — Type Definitions ──
+// ── Knock Frontend — Type Definitions ──
 
 export type TrustState = 'trusted' | 'flagged' | 'blocked' | 'quarantined';
 export type Verdict = 'ALLOW' | 'FLAGGED' | 'BLOCK';
@@ -18,6 +18,8 @@ export interface Service {
   id: string;
   name: string;
   spiffeId: string;           // e.g. spiffe://nulltrust/ns/default/sa/order-svc
+  cluster?: string;
+  namespace?: string;
   trustScore: number;         // 0.0 – 1.0
   trustState: TrustState;
   tokenExpiry: string;        // ISO 8601
@@ -51,6 +53,11 @@ export interface TrafficEdge {
 export interface TrafficGraphData {
   nodes: TrafficNode[];
   links: TrafficEdge[];
+}
+
+export interface GraphSnapshot {
+  timestamp: string;
+  data: TrafficGraphData;
 }
 
 // ── Incidents ──
@@ -268,6 +275,100 @@ export interface SignUtilityResponse {
   ed25519_signature: string;
   public_key_base64: string;
   verified: boolean;
+}
+
+// ── Flagship 1: Trust Momentum Engine ──
+
+export interface TrustPhysicsStateResponse {
+  service_id: string;
+  trust_position: number;
+  velocity: number;
+  damping_factor: number;
+  spring_constant: number;
+  last_updated_at: string;
+}
+
+export interface ImpulseApplyPayload {
+  anomaly_severity: number;
+  delta_time?: number;
+}
+
+export interface PhysicsTickResponse {
+  service_id: string;
+  old_trust: number;
+  new_trust: number;
+  new_velocity: number;
+  impulse_applied: number;
+  recovery_force: number;
+}
+
+// ── Flagship 2: Cadence Fingerprinting ──
+
+export interface CadenceRecordPayload {
+  inter_arrival_time_ms: number;
+}
+
+export interface CadenceAnalysisResponse {
+  service_id: string;
+  kl_divergence: number;
+  cadence_drift_anomaly: boolean;
+  live_histogram: Record<string, number>;
+  baseline_histogram: Record<string, number>;
+  sample_count: number;
+}
+
+// ── Flagship 3: Payload Entropy Drift ──
+
+export interface PayloadAnalysisRequest {
+  payload_data: string;
+}
+
+export interface PayloadAnalysisResponse {
+  service_id: string;
+  current_entropy: number;
+  rolling_avg_entropy: number;
+  rolling_stddev: number;
+  entropy_delta: number;
+  is_anomaly: boolean;
+}
+
+// ── Flagship 4: AIS Negative Selection ──
+
+export interface AISPayload {
+  payload_data: string;
+}
+
+export interface AISResponse {
+  service_id: string;
+  is_non_self_anomaly: boolean;
+  matched_detectors: string[];
+  total_active_detectors: number;
+}
+
+// ── Graph Intelligence Engine ──
+
+export interface GraphEdgeEvaluatePayload {
+  source_service_id: string;
+  dest_service_id: string;
+}
+
+export interface GraphEdgeEvaluateResponse {
+  source_service_id: string;
+  dest_service_id: string;
+  is_novel_edge: boolean;
+  is_graph_violation: boolean;
+  call_count: number;
+  verdict: 'ALLOW' | 'BLOCK';
+  reason: string;
+}
+
+export interface MeshCallGraphResponse {
+  edges: {
+    source: string;
+    dest: string;
+    is_baseline_edge: boolean;
+    call_count: number;
+  }[];
 }
 
 export interface IncidentActionPayload {

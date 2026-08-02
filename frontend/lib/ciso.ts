@@ -76,6 +76,6 @@ export function translateToCiso(reason: string, source: string, target: string):
   return {
     headline: `Policy Enforcement Triggered`,
     impact: `Call from "${source}" to "${target}" violated configured zero-trust security policy rules.`,
-    actionRequired: `Traffic policy enforced by NullTrust sidecar proxy.`,
+    actionRequired: `Traffic policy enforced by Knock sidecar proxy.`,
   };
 }

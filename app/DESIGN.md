@@ -1,51 +1,32 @@
-# NullTrust Design System
-
-> **Design Philosophy**
-> Build confidence through clarity. Every interface should help security teams understand system state at a glance without unnecessary visual noise. The experience should feel fast, deliberate, and trustworthy—more like a professional engineering tool than a futuristic dashboard.
-
 ---
-
-# Brand Personality
-
-* Professional
-* Calm under pressure
-* Technical
-* Precise
-* Modern
-* Minimal
-* High Information Density
-* Enterprise Ready
-
-Avoid excessive glows, gradients, or decorative effects. Visual hierarchy should come from spacing, typography, and contrast rather than visual effects.
-
----
-
-# Visual Principles
-
-## 1. Information First
-
-Security analysts spend hours inside dashboards.
-
-Every component should prioritize:
-
-* Readability
-* Fast scanning
-* Low cognitive load
-* Consistent hierarchy
-
----
-
-## 2. Purposeful Color
-
-Color communicates system health—not decoration.
-
-* Blue → Active
-* Green → Healthy
-* Orange → Requires attention
-* Red → Critical
-
-Never use color only for aesthetics.
-
+name: Knock Command
+colors:
+  primary: "#0D1117"
+  secondary: "#161B22"
+  tertiary: "#00E5FF"
+  accent-danger: "#FF3B30"
+  accent-warning: "#FF9F0A"
+  accent-success: "#30D158"
+  neutral: "#8B949E"
+  neutral-light: "#F0F6FC"
+typography:
+  h1:
+    fontFamily: Space Grotesk
+    fontSize: 2.25rem
+  body-md:
+    fontFamily: Inter
+    fontSize: 1rem
+  label-caps:
+    fontFamily: JetBrains Mono
+    fontSize: 0.75rem
+rounded:
+  sm: 6px
+  md: 12px
+  lg: 20px
+spacing:
+  sm: 8px
+  md: 16px
+  lg: 24px
 ---
 
 ## 3. Quiet Interface

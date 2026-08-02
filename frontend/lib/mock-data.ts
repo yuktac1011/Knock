@@ -1,4 +1,4 @@
-// ── NullTrust Mock Data Generator ──
+// ── Knock Mock Data Generator ──
 // Provides deterministic synthetic data for all dashboard panels
 // when NEXT_PUBLIC_MOCK_MODE=true
 
@@ -8,14 +8,14 @@ import {
   ServiceIdentity, LatencyMetrics, MeshHealthMetrics,
   TrustState, Verdict, IncidentSeverity, WSEvent, GraphSnapshot,
 } from './types';
-import { translateToCiso } from './ciso-translations';
+import { translateToCiso } from './ciso';
 
 // ── Seed services (5 demo microservices) ──
 export const DEMO_SERVICES: Service[] = [
   {
     id: 'auth-svc',
     name: 'auth-svc',
-    spiffeId: 'spiffe://nulltrust/ns/default/sa/auth-svc',
+    spiffeId: 'spiffe://knock/ns/default/sa/auth-svc',
     trustScore: 0.95,
     trustState: 'trusted',
     tokenExpiry: futureISO(55),
@@ -28,7 +28,7 @@ export const DEMO_SERVICES: Service[] = [
   {
     id: 'order-svc',
     name: 'order-svc',
-    spiffeId: 'spiffe://nulltrust/ns/default/sa/order-svc',
+    spiffeId: 'spiffe://knock/ns/default/sa/order-svc',
     trustScore: 0.82,
     trustState: 'trusted',
     tokenExpiry: futureISO(42),
@@ -41,7 +41,7 @@ export const DEMO_SERVICES: Service[] = [
   {
     id: 'payment-svc',
     name: 'payment-svc',
-    spiffeId: 'spiffe://nulltrust/ns/default/sa/payment-svc',
+    spiffeId: 'spiffe://knock/ns/default/sa/payment-svc',
     trustScore: 0.61,
     trustState: 'flagged',
     tokenExpiry: futureISO(18),
@@ -54,7 +54,7 @@ export const DEMO_SERVICES: Service[] = [
   {
     id: 'inventory-svc',
     name: 'inventory-svc',
-    spiffeId: 'spiffe://nulltrust/ns/default/sa/inventory-svc',
+    spiffeId: 'spiffe://knock/ns/default/sa/inventory-svc',
     trustScore: 0.12,
     trustState: 'blocked',
     tokenExpiry: futureISO(5),
@@ -67,7 +67,7 @@ export const DEMO_SERVICES: Service[] = [
   {
     id: 'notification-svc',
     name: 'notification-svc',
-    spiffeId: 'spiffe://nulltrust/ns/default/sa/notification-svc',
+    spiffeId: 'spiffe://knock/ns/default/sa/notification-svc',
     trustScore: 0.98,
     trustState: 'trusted',
     tokenExpiry: futureISO(58),
@@ -140,7 +140,7 @@ export function generateIncidents(count = 20): Incident[] {
       targetService: tgt.name,
       verdict,
       reason,
-      cisoReason: translateToCiso(reason),
+      cisoReason: translateToCiso(reason, src.name, tgt.name),
       anomalyScore: isBlock ? 0.94 - (i * 0.01) : 0.4 - (i * 0.01),
       trustScoreBefore: 0.65,
       trustScoreAfter: isBlock ? 0.12 : 0.58,
@@ -172,7 +172,7 @@ export function generateDecisions(count = 50): DecisionEvent[] {
       targetService: tgt.name,
       verdict,
       reason,
-      cisoReason: (isBlock || isFlag) ? translateToCiso(reason) : undefined,
+      cisoReason: (isBlock || isFlag) ? translateToCiso(reason, src.name, tgt.name) : undefined,
       latencyMs,
       cacheHit,
       anomalyScore,
@@ -211,7 +211,7 @@ export const DEMO_POLICIES: PolicyFile[] = [
   {
     id: 'pol-001',
     name: 'time-of-day-restriction',
-    rego: `package nulltrust.policy.time
+    rego: `package knock.policy.time
 
 default allow = false
 
@@ -230,7 +230,7 @@ allow {
   {
     id: 'pol-002',
     name: 'payload-size-limit',
-    rego: `package nulltrust.policy.payload
+    rego: `package knock.policy.payload
 
 default allow = false
 
@@ -248,7 +248,7 @@ allow {
   {
     id: 'pol-003',
     name: 'geo-restriction-draft',
-    rego: `package nulltrust.policy.geo
+    rego: `package knock.policy.geo
 
 default allow = false
 
@@ -264,7 +264,7 @@ allow {
   {
     id: 'pol-004',
     name: 'lateral-movement-block',
-    rego: `package nulltrust.policy.graph
+    rego: `package knock.policy.graph
 
 default allow = false
 
@@ -347,8 +347,8 @@ export function getNextMockEvent(index: number): WSEvent {
 // At T-15min the attack becomes visible in the graph state.
 export function generateGraphHistory(): GraphSnapshot[] {
   const now = Date.now();
-  const baseNodes = DEMO_SERVICES.map(s => ({ id: s.id, trustState: s.trustState, trustScore: s.trustScore }));
-  const baseLinks = generateGraphData().links.map(l => ({ id: l.id, verdict: l.verdict, isGraphViolation: l.isGraphViolation }));
+  const baseNodes = DEMO_SERVICES.map(s => ({ id: s.id, name: s.name, trustState: s.trustState, trustScore: s.trustScore }));
+  const baseLinks = generateGraphData().links;
 
   return Array.from({ length: 60 }, (_, i): GraphSnapshot => {
     const minutesAgo = 60 - i; // index 0 = 60min ago, index 59 = 1min ago
@@ -367,7 +367,7 @@ export function generateGraphHistory(): GraphSnapshot[] {
       ? baseLinks.map(l => l.id === 'inventory-svc->auth-svc' ? { ...l, verdict: 'BLOCK' as Verdict, isGraphViolation: true } : l)
       : baseLinks.map(l => l.id === 'inventory-svc->auth-svc' ? { ...l, verdict: 'ALLOW' as Verdict, isGraphViolation: false } : l);
 
-    return { timestamp: now - minutesAgo * 60 * 1000, nodes, links };
+    return { timestamp: new Date(now - minutesAgo * 60 * 1000).toISOString(), data: { nodes, links } };
   });
 }
 

@@ -60,7 +60,7 @@ export function Badge({ variant, children, className, pulse }: BadgeProps) {
       )}
     >
       {pulse && (
-        <span className="w-1.5 h-1.5 bg-current animate-live-blink shrink-0" />
+        <span className="w-1.5 h-1.5 rounded-full bg-current animate-live-blink shrink-0" />
       )}
       {children}
     </span>

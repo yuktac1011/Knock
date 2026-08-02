@@ -33,14 +33,36 @@ class GraphIntelligenceService:
         else:
             # Structurally unreachable or unseen edge detected!
             is_novel = True
-            edge = CallGraphEdge(
-                source_service_id=source_id,
-                dest_service_id=dest_id,
-                first_seen_at=datetime.utcnow(),
-                call_count=1,
-                is_baseline_edge=False
+
+            # Only persist the edge if BOTH endpoints are registered services.
+            # If dest_id is an unknown UUID (e.g. a novel-edge attack simulation),
+            # recording it would violate the FK constraint on call_graph_edges.
+            # We still return is_novel=True so the anomaly detector can block it.
+            src_exists = await db.execute(
+                select(ServiceIdentity).where(ServiceIdentity.service_id == source_id)
             )
-            db.add(edge)
+            dst_exists = await db.execute(
+                select(ServiceIdentity).where(ServiceIdentity.service_id == dest_id)
+            )
+            if src_exists.scalar_one_or_none() and dst_exists.scalar_one_or_none():
+                edge = CallGraphEdge(
+                    source_service_id=source_id,
+                    dest_service_id=dest_id,
+                    first_seen_at=datetime.utcnow(),
+                    call_count=1,
+                    is_baseline_edge=False
+                )
+                db.add(edge)
+            else:
+                # One or both endpoints not in registry — return a transient edge
+                # object (not persisted) so callers still get a valid return value.
+                edge = CallGraphEdge(
+                    source_service_id=source_id,
+                    dest_service_id=dest_id,
+                    first_seen_at=datetime.utcnow(),
+                    call_count=1,
+                    is_baseline_edge=False
+                )
 
         return is_novel, edge
 

@@ -1,8 +1,8 @@
-# NullTrust Mobile App — UX & Navigation Specification (`UX_Nav.md`)
+# Knock Mobile App — UX & Navigation Specification (`UX_Nav.md`)
 
 ## 1. Overview & Navigation Paradigm
 
-NullTrust Mobile is designed for SOC engineers, platform responders, and security leads who need instant visibility and rapid incident response capabilities from anywhere.
+Knock Mobile is designed for SOC engineers, platform responders, and security leads who need instant visibility and rapid incident response capabilities from anywhere.
 
 The app uses a **Persistent Cyber Command Navigation Bar** (4 primary tabs) paired with a **Contextual Action Sheet System** for high-privilege operations (such as biometric-gated service quarantining and policy activation).
 
@@ -12,7 +12,7 @@ The app uses a **Persistent Cyber Command Navigation Bar** (4 primary tabs) pair
 
 ```mermaid
 graph TD
-    AppRoot[NullTrust Mobile Shell] --> MeshTab[1. Mesh Graph & Telemetry]
+    AppRoot[Knock Mobile Shell] --> MeshTab[1. Mesh Graph & Telemetry]
     AppRoot --> IncidentsTab[2. Incident & Breach Feed]
     AppRoot --> ServicesTab[3. Service Registry & Trust]
     AppRoot --> PolicyTab[4. Policy & Simulation]

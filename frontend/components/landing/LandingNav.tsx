@@ -24,7 +24,7 @@ export function LandingNav() {
       <div className="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between">
         {/* Logo */}
         <Link href="/" className="flex items-center gap-2.5 group">
-          <span className="font-black text-2xl text-[#C41E3A] tracking-tight group-hover:text-[#9F1239] transition-colors">NullTrust</span>
+          <span className="font-black text-2xl text-[#C41E3A] tracking-tight group-hover:text-[#9F1239] transition-colors">Knock</span>
           <span className="hidden sm:inline text-[10px] font-bold uppercase tracking-wider bg-[#C41E3A]/8 text-[#C41E3A] px-2 py-0.5 rounded-full border border-[#C41E3A]/20">
             Zero-Trust API Security
           </span>

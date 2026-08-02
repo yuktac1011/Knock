@@ -1,6 +1,5 @@
-# NullTrust — Web Dashboard Frontend
-
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app) for the NullTrust web dashboard.
+# Knock — Web Dashboard Frontend
+This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app) for the Knock web dashboard.
 
 ## Getting Started
 
