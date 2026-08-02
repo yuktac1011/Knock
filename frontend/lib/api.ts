@@ -155,10 +155,13 @@ export async function getTrafficGraph(): Promise<TrafficGraphData> {
         trustState: s.trustState
       })),
       links: graph.edges.map(e => ({
+        id: `edge-${e.source}-${e.dest}`,
         source: e.source,
         target: e.dest,
-        isBlocked: !e.is_baseline_edge,
-        trafficVolume: e.call_count
+        verdict: e.is_baseline_edge ? 'ALLOW' : 'BLOCK',
+        requestCount: e.call_count,
+        lastSeen: new Date().toISOString(),
+        isGraphViolation: !e.is_baseline_edge
       }))
     };
   } catch (err) {
