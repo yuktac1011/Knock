@@ -82,6 +82,12 @@ async def get_dashboard():
     """Serves the live interactive SOC Web Dashboard."""
     return FileResponse(os.path.join(static_dir, "index.html"))
 
+@app.get("/sentinel")
+async def get_sentinel_dashboard():
+    """Serves the Ultimate Sentinel Fusion Test UI."""
+    return FileResponse(os.path.join(static_dir, "sentinel.html"))
+
+
 @app.get("/")
 async def root():
     return {
