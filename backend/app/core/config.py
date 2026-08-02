@@ -12,27 +12,41 @@ class Settings(BaseSettings):
     SVID_DEFAULT_TTL_SECONDS: int = 60              # Short-lived service SVIDs (REQ-3.1.2)
 
     # Database URLs
-    POSTGRES_USER: str = Field(default="postgres", env="POSTGRES_USER")
-    POSTGRES_PASSWORD: str = Field(default="postgres", env="POSTGRES_PASSWORD")
-    POSTGRES_HOST: str = Field(default="localhost", env="POSTGRES_HOST")
-    POSTGRES_PORT: str = Field(default="5432", env="POSTGRES_PORT")
-    POSTGRES_DB: str = Field(default="nulltrust_db", env="POSTGRES_DB")
+    DATABASE_URL: Optional[str] = None
+    POSTGRES_USER: str = Field(default="postgres", alias="POSTGRES_USER")
+    POSTGRES_PASSWORD: str = Field(default="postgres", alias="POSTGRES_PASSWORD")
+    POSTGRES_HOST: str = Field(default="localhost", alias="POSTGRES_HOST")
+    POSTGRES_PORT: str = Field(default="5432", alias="POSTGRES_PORT")
+    POSTGRES_DB: str = Field(default="nulltrust_db", alias="POSTGRES_DB")
     
     @property
     def ASYNC_DATABASE_URL(self) -> str:
+        if self.DATABASE_URL:
+            if self.DATABASE_URL.startswith("postgres://"):
+                return self.DATABASE_URL.replace("postgres://", "postgresql+asyncpg://", 1)
+            elif self.DATABASE_URL.startswith("postgresql://"):
+                return self.DATABASE_URL.replace("postgresql://", "postgresql+asyncpg://", 1)
+            return self.DATABASE_URL
         return f"postgresql+asyncpg://{self.POSTGRES_USER}:{self.POSTGRES_PASSWORD}@{self.POSTGRES_HOST}:{self.POSTGRES_PORT}/{self.POSTGRES_DB}"
     
     @property
     def SYNC_DATABASE_URL(self) -> str:
+        if self.DATABASE_URL:
+            if self.DATABASE_URL.startswith("postgres://"):
+                return self.DATABASE_URL.replace("postgres://", "postgresql://", 1)
+            return self.DATABASE_URL
         return f"postgresql://{self.POSTGRES_USER}:{self.POSTGRES_PASSWORD}@{self.POSTGRES_HOST}:{self.POSTGRES_PORT}/{self.POSTGRES_DB}"
 
     # Redis Config
-    REDIS_HOST: str = Field(default="localhost", env="REDIS_HOST")
-    REDIS_PORT: int = Field(default=6379, env="REDIS_PORT")
-    REDIS_DB: int = Field(default=0, env="REDIS_DB")
+    REDIS_URL_ENV: Optional[str] = Field(default=None, alias="REDIS_URL")
+    REDIS_HOST: str = Field(default="localhost", alias="REDIS_HOST")
+    REDIS_PORT: int = Field(default=6379, alias="REDIS_PORT")
+    REDIS_DB: int = Field(default=0, alias="REDIS_DB")
 
     @property
     def REDIS_URL(self) -> str:
+        if self.REDIS_URL_ENV:
+            return self.REDIS_URL_ENV
         return f"redis://{self.REDIS_HOST}:{self.REDIS_PORT}/{self.REDIS_DB}"
 
     # Celery Broker
