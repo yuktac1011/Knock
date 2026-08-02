@@ -4,6 +4,10 @@ import { useState } from 'react';
 import { DashboardShell } from '@/components/layout/DashboardShell';
 import { Card, Button, Badge } from '@/components/ui';
 import { AttackType, AttackResult } from '@/lib/types';
+import {
+  registerService, triggerBreachAttempt, ingestTrafficEvent,
+  createPolicy, generatePolicyKeysAndSign
+} from '@/lib/api';
 import { sounds } from '@/lib/audio';
 import { clsx } from 'clsx';
 
@@ -39,6 +43,18 @@ export default function PlaygroundPage() {
   const [lastResult, setLastResult] = useState<AttackResult | null>(null);
   const [buttonPressed, setButtonPressed] = useState(false);
   const [attackStage, setAttackStage] = useState<string>('Ready to test threat vectors.');
+
+  // Form Controls for index.html Consoles
+  const [svcNameInput, setSvcNameInput] = useState('payments-service');
+  const [payloadBytesInput, setPayloadBytesInput] = useState(15000);
+  const [hourInput, setHourInput] = useState(3);
+  const [regoRuleInput, setRegoRuleInput] = useState('package nulltrust.allow\ndefault allow = false');
+  const [apiConsoleOutput, setApiConsoleOutput] = useState<string>('Ready. Click any test console button below.');
+  const [loadingConsole, setLoadingConsole] = useState<string | null>(null);
+
+  const logConsole = (data: unknown) => {
+    setApiConsoleOutput(JSON.stringify(data, null, 2));
+  };
 
   const runAttack = (type: AttackType) => {
     setRunningType(type);
@@ -133,7 +149,83 @@ export default function PlaygroundPage() {
       setRunningType(null);
       setButtonPressed(false);
       setAttackStage(`04/04: VERDICT ENFORCED: ${res.verdict}`);
+      logConsole(res);
     }, 1100);
+  };
+
+  // Console Actions (from backend/app/static/index.html)
+  const handleRegisterService = async () => {
+    setLoadingConsole('register');
+    try {
+      const res = await registerService({ name: svcNameInput });
+      sounds.playAllow();
+      logConsole(res);
+    } catch (e) {
+      logConsole({ error: String(e) });
+    } finally {
+      setLoadingConsole(null);
+    }
+  };
+
+  const handleBreachDemo = async () => {
+    setLoadingConsole('breach');
+    sounds.playQuarantine();
+    try {
+      const res = await triggerBreachAttempt();
+      logConsole(res);
+    } catch (e) {
+      logConsole({ error: String(e) });
+    } finally {
+      setLoadingConsole(null);
+    }
+  };
+
+  const handleIngestTraffic = async (isAttack: boolean) => {
+    setLoadingConsole(isAttack ? 'attack' : 'normal');
+    if (isAttack) sounds.playBlock();
+    else sounds.playAllow();
+
+    try {
+      const res = await ingestTrafficEvent({
+        source_service_id: 'order-svc',
+        dest_service_id: isAttack ? 'auth-svc' : 'payment-svc',
+        geo_origin: isAttack ? 'UNKNOWN' : 'US',
+        payload_size_bytes: isAttack ? payloadBytesInput : 500,
+        hour_of_day: isAttack ? hourInput : 14,
+        call_frequency: isAttack ? 500 : 20,
+      });
+      logConsole(res);
+    } catch (e) {
+      logConsole({ error: String(e) });
+    } finally {
+      setLoadingConsole(null);
+    }
+  };
+
+  const handleCreatePolicy = async () => {
+    setLoadingConsole('create_policy');
+    try {
+      const res = await createPolicy('custom-time-policy', regoRuleInput);
+      sounds.playAllow();
+      logConsole(res);
+    } catch (e) {
+      logConsole({ error: String(e) });
+    } finally {
+      setLoadingConsole(null);
+    }
+  };
+
+  const handleSignPolicy = async () => {
+    setLoadingConsole('sign_policy');
+    try {
+      const res = await generatePolicyKeysAndSign(regoRuleInput);
+      sounds.playAllow();
+      logConsole(res);
+    } catch (e) {
+      logConsole({ error: String(e) });
+    } finally {
+      setLoadingConsole(null);
+    }
   };
 
   return (
@@ -178,6 +270,155 @@ export default function PlaygroundPage() {
               <span className="text-[#EF4444]">{buttonPressed ? 'STATUS: ATTACKING...' : 'STATUS: IDLE'}</span>
             </div>
             <p className="text-gray-300">{attackStage}</p>
+          </div>
+        </div>
+
+        {/* ── Comprehensive API Test Console (Merged from index.html) ── */}
+        <div className="border-4 border-[#0A0A0A] dark:border-[#262626] bg-[var(--nt-surface)] p-6 space-y-6 font-mono">
+          <div className="flex items-center justify-between border-b-2 border-[#0A0A0A] pb-3">
+            <h2 className="text-lg font-black uppercase font-display text-[var(--nt-text)]">
+              Comprehensive API Test Console
+            </h2>
+            <span className="text-xs font-bold text-gray-500 uppercase">FASTAPI ENDPOINT BENCHMARK</span>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            {/* 1. Service Identity Management */}
+            <div className="border-2 border-[#0A0A0A] dark:border-[#262626] bg-[var(--nt-bg)] p-4 space-y-3">
+              <span className="text-xs font-black text-[#3B82F6] uppercase tracking-wider block">
+                1. Service Identity Management
+              </span>
+              <div>
+                <label className="block text-[10px] text-gray-500 font-bold uppercase mb-1">Microservice Name</label>
+                <input
+                  type="text"
+                  value={svcNameInput}
+                  onChange={(e) => setSvcNameInput(e.target.value)}
+                  className="w-full bg-[var(--nt-surface)] border-2 border-[#0A0A0A] p-2 text-xs font-bold text-[var(--nt-text)]"
+                />
+              </div>
+              <div className="flex gap-2 pt-1">
+                <Button
+                  size="sm"
+                  variant="primary"
+                  className="flex-1 text-[10px]"
+                  loading={loadingConsole === 'register'}
+                  onClick={handleRegisterService}
+                >
+                  POST /services/register
+                </Button>
+                <Button
+                  size="sm"
+                  variant="danger"
+                  className="flex-1 text-[10px]"
+                  loading={loadingConsole === 'breach'}
+                  onClick={handleBreachDemo}
+                >
+                  POST /demo/breach
+                </Button>
+              </div>
+            </div>
+
+            {/* 2. Traffic & Anomaly Ingestion */}
+            <div className="border-2 border-[#0A0A0A] dark:border-[#262626] bg-[var(--nt-bg)] p-4 space-y-3">
+              <span className="text-xs font-black text-[#F59E0B] uppercase tracking-wider block">
+                2. Traffic & Anomaly Ingestion
+              </span>
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <label className="block text-[10px] text-gray-500 font-bold uppercase mb-1">Payload (Bytes)</label>
+                  <input
+                    type="number"
+                    value={payloadBytesInput}
+                    onChange={(e) => setPayloadBytesInput(Number(e.target.value))}
+                    className="w-full bg-[var(--nt-surface)] border-2 border-[#0A0A0A] p-2 text-xs font-bold text-[var(--nt-text)]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[10px] text-gray-500 font-bold uppercase mb-1">Hour (0-23)</label>
+                  <input
+                    type="number"
+                    value={hourInput}
+                    onChange={(e) => setHourInput(Number(e.target.value))}
+                    className="w-full bg-[var(--nt-surface)] border-2 border-[#0A0A0A] p-2 text-xs font-bold text-[var(--nt-text)]"
+                  />
+                </div>
+              </div>
+              <div className="flex gap-2 pt-1">
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  className="flex-1 text-[10px]"
+                  loading={loadingConsole === 'normal'}
+                  onClick={() => handleIngestTraffic(false)}
+                >
+                  Ingest Normal Traffic
+                </Button>
+                <Button
+                  size="sm"
+                  variant="danger"
+                  className="flex-1 text-[10px]"
+                  loading={loadingConsole === 'attack'}
+                  onClick={() => handleIngestTraffic(true)}
+                >
+                  Inject Lateral Attack
+                </Button>
+              </div>
+            </div>
+
+            {/* 3. Signed Policy Management */}
+            <div className="border-2 border-[#0A0A0A] dark:border-[#262626] bg-[var(--nt-bg)] p-4 space-y-3">
+              <span className="text-xs font-black text-[#A855F7] uppercase tracking-wider block">
+                3. Signed Policy Engine
+              </span>
+              <div>
+                <label className="block text-[10px] text-gray-500 font-bold uppercase mb-1">Policy Rego Rule</label>
+                <input
+                  type="text"
+                  value={regoRuleInput}
+                  onChange={(e) => setRegoRuleInput(e.target.value)}
+                  className="w-full bg-[var(--nt-surface)] border-2 border-[#0A0A0A] p-2 text-xs font-bold text-[var(--nt-text)]"
+                />
+              </div>
+              <div className="flex gap-2 pt-1">
+                <Button
+                  size="sm"
+                  variant="primary"
+                  className="flex-1 text-[10px]"
+                  loading={loadingConsole === 'create_policy'}
+                  onClick={handleCreatePolicy}
+                >
+                  POST /policies
+                </Button>
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  className="flex-1 text-[10px]"
+                  loading={loadingConsole === 'sign_policy'}
+                  onClick={handleSignPolicy}
+                >
+                  Sign Ed25519
+                </Button>
+              </div>
+            </div>
+          </div>
+
+          {/* Live API Console Response Output */}
+          <div className="space-y-2 pt-2 border-t-2 border-[#0A0A0A]">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-extrabold uppercase text-[#0A0A0A] dark:text-[#FAFAFA]">
+                Live API Response Output
+              </span>
+              <button
+                onClick={() => setApiConsoleOutput('Ready. Click any test console button above.')}
+                className="text-[10px] font-bold text-[#EF4444] uppercase hover:underline"
+              >
+                Clear Console
+              </button>
+            </div>
+            <pre className="bg-[#0A0A0A] border-2 border-[#0A0A0A] text-[#10B981] p-4 text-xs font-mono max-h-48 overflow-y-auto leading-relaxed">
+              {apiConsoleOutput}
+            </pre>
           </div>
         </div>
 

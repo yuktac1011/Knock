@@ -389,15 +389,15 @@ function edge(
   };
 }
 
-function eventAction(type: AuditLogEntry['eventType']): string {
-  const map: Record<AuditLogEntry['eventType'], string> = {
+function eventAction(type?: string): string {
+  const map: Record<string, string> = {
     ISSUANCE:       'New SVID issued; public key registered',
     ROTATION:       'Token rotated; new keypair registered',
     REVOCATION:     'Token revoked; blast-radius containment triggered',
     BREACH_ATTEMPT: 'Unauthorized identity-issuance attempt blocked',
     QUARANTINE:     'Service quarantined; all tokens invalidated',
   };
-  return map[type];
+  return type ? (map[type] ?? 'Security Audit Event Recorded') : 'Security Audit Event Recorded';
 }
 
 function hashString(s: string): string {

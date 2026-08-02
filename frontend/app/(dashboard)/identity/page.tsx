@@ -5,30 +5,151 @@ import { DashboardShell } from '@/components/layout/DashboardShell';
 import { Card, Badge, Button } from '@/components/ui';
 import { SvidClaimsModal } from '@/components/identity/SvidClaimsModal';
 import { ServiceIdentity } from '@/lib/types';
-import { getIdentities } from '@/lib/api';
+import { getIdentities, registerService, quarantineService, releaseService } from '@/lib/api';
 import { generateIdentities } from '@/lib/mock-data';
+import { sounds } from '@/lib/audio';
 
 export default function IdentityPage() {
   const [identities, setIdentities] = useState<ServiceIdentity[]>(generateIdentities());
   const [selectedIdent, setSelectedIdent] = useState<ServiceIdentity | null>(null);
+  const [isRegisterOpen, setIsRegisterOpen] = useState(false);
+  const [newSvcName, setNewSvcName] = useState('');
+  const [newNamespace, setNewNamespace] = useState('production');
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
     getIdentities().then(setIdentities).catch(() => {});
   }, []);
 
+  const handleRegister = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newSvcName.trim()) return;
+    setIsSubmitting(true);
+
+    try {
+      const created = await registerService({
+        name: newSvcName.trim(),
+        namespace: newNamespace,
+      });
+      sounds.playAllow();
+      setIdentities((prev) => [created, ...prev]);
+      setNewSvcName('');
+      setIsRegisterOpen(false);
+    } catch (e) {
+      console.error(e);
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleToggleQuarantine = async (ident: ServiceIdentity) => {
+    if (ident.isRevoked) {
+      await releaseService(ident.serviceId);
+      sounds.playAllow();
+      setIdentities((prev) =>
+        prev.map((i) => (i.id === ident.id ? { ...i, isRevoked: false } : i))
+      );
+    } else {
+      await quarantineService(ident.serviceId);
+      sounds.playBlock();
+      setIdentities((prev) =>
+        prev.map((i) => (i.id === ident.id ? { ...i, isRevoked: true } : i))
+      );
+    }
+  };
+
   return (
     <DashboardShell title="Identity & Cryptographic Registry">
       <div className="space-y-6">
-        {/* Intro Card */}
-        <div className="border-2 border-[#0A0A0A] dark:border-[#262626] bg-[var(--nt-surface)] p-6">
-          <h2 className="text-xl font-extrabold uppercase font-display text-[var(--nt-text)]">
-            Short-Lived Cryptographic Identity Registry (SPIFFE / mTLS)
-          </h2>
-          <p className="text-xs text-[var(--nt-text-muted)] font-body mt-1 max-w-3xl leading-relaxed">
-            De-privileged public key registry. Services generate local keypairs on startup — private keys never touch the network.
-            Short-lived SVID tokens (60s TTL) with intent-bound claims are dynamically re-authenticated per request.
-          </p>
+        {/* Header Action Bar */}
+        <div className="border-2 border-[#0A0A0A] dark:border-[#262626] bg-[var(--nt-surface)] p-6 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+          <div>
+            <h2 className="text-xl font-extrabold uppercase font-display text-[var(--nt-text)]">
+              Short-Lived Cryptographic Identity Registry (SPIFFE / mTLS)
+            </h2>
+            <p className="text-xs text-[var(--nt-text-muted)] font-body mt-1 max-w-3xl leading-relaxed">
+              De-privileged public key registry. Services generate local keypairs on startup — private keys never touch the network.
+              Short-lived SVID tokens (60s TTL) with intent-bound claims are dynamically re-authenticated per request.
+            </p>
+          </div>
+          <Button
+            variant="primary"
+            className="shrink-0"
+            onClick={() => setIsRegisterOpen(true)}
+          >
+            + REGISTER MICROSERVICE
+          </Button>
         </div>
+
+        {/* Register Modal Form */}
+        {isRegisterOpen && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4 font-mono">
+            <div className="w-full max-w-md border-4 border-[#0A0A0A] bg-[var(--nt-surface)] p-6 space-y-4">
+              <div className="flex items-center justify-between border-b-2 border-[#0A0A0A] pb-3">
+                <h3 className="text-lg font-black uppercase font-display text-[var(--nt-text)]">
+                  REGISTER SERVICE IDENTITY
+                </h3>
+                <button
+                  onClick={() => setIsRegisterOpen(false)}
+                  className="text-lg font-black hover:text-[#EF4444]"
+                >
+                  ✕
+                </button>
+              </div>
+
+              <form onSubmit={handleRegister} className="space-y-4 text-xs">
+                <div>
+                  <label className="block text-[10px] font-bold text-gray-500 uppercase mb-1">
+                    Service Name
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="e.g. analytics-service"
+                    value={newSvcName}
+                    onChange={(e) => setNewSvcName(e.target.value)}
+                    className="w-full border-2 border-[#0A0A0A] bg-[var(--nt-bg)] p-2.5 font-bold text-[var(--nt-text)]"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[10px] font-bold text-gray-500 uppercase mb-1">
+                    Kubernetes Namespace
+                  </label>
+                  <input
+                    type="text"
+                    value={newNamespace}
+                    onChange={(e) => setNewNamespace(e.target.value)}
+                    className="w-full border-2 border-[#0A0A0A] bg-[var(--nt-bg)] p-2.5 font-bold text-[var(--nt-text)]"
+                  />
+                </div>
+
+                <div className="border-2 border-[#3B82F6]/30 bg-[#EFF6FF] text-[#1E3A8A] p-3 text-[11px] font-body">
+                  <strong>REQ-3.1.5 Public-Key-Only Storage:</strong> Private keys remain strictly on the host service. Only public key hash will be registered.
+                </div>
+
+                <div className="flex gap-3 pt-2">
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    className="flex-1"
+                    onClick={() => setIsRegisterOpen(false)}
+                  >
+                    Cancel
+                  </Button>
+                  <Button
+                    type="submit"
+                    variant="primary"
+                    className="flex-1"
+                    loading={isSubmitting}
+                  >
+                    Submit Registration
+                  </Button>
+                </div>
+              </form>
+            </div>
+          </div>
+        )}
 
         {/* Identities Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -38,7 +159,7 @@ export default function IdentityPage() {
               title={ident.serviceName}
               action={
                 <Badge variant={ident.isRevoked ? 'blocked' : 'trusted'}>
-                  {ident.isRevoked ? 'REVOKED' : 'ACTIVE'}
+                  {ident.isRevoked ? 'QUARANTINED' : 'ACTIVE'}
                 </Badge>
               }
             >
@@ -64,14 +185,24 @@ export default function IdentityPage() {
                   </div>
                 </div>
 
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  className="w-full mt-2"
-                  onClick={() => setSelectedIdent(ident)}
-                >
-                  Inspect SVID Claims ➔
-                </Button>
+                <div className="flex gap-2 pt-2">
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    className="flex-1"
+                    onClick={() => setSelectedIdent(ident)}
+                  >
+                    Inspect Claims ➔
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant={ident.isRevoked ? 'primary' : 'danger'}
+                    className="shrink-0"
+                    onClick={() => handleToggleQuarantine(ident)}
+                  >
+                    {ident.isRevoked ? 'Release' : 'Quarantine'}
+                  </Button>
+                </div>
               </div>
             </Card>
           ))}

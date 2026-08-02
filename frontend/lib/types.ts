@@ -96,9 +96,9 @@ export interface TokenClaims {
   purpose: string;           // intent claim
   valid_time_window: string; // e.g. "2026-08-01T10:00:00Z/2026-08-01T10:01:00Z"
   origin_service: string;
-  iat: number;
-  exp: number;
-  jti: string;               // unique token ID for replay prevention
+  iat?: number;
+  exp?: number;
+  jti?: string;
   key_id?: string;
 }
 
@@ -107,42 +107,60 @@ export interface ServiceIdentity {
   serviceId: string;
   serviceName: string;
   spiffeId: string;
-  publicKeyHash: string;     // SHA-256 of public key (registry never stores private key)
-  issuedAt: string;
-  expiresAt: string;
-  rotationCount: number;
+  publicKeyHash: string;
   isRevoked: boolean;
+  lastRotated?: string;
+  issuedAt?: string;
+  expiresAt?: string;
+  rotationCount: number;
   currentToken?: TokenClaims;
 }
+
+// ── Audit Log ──
 
 export interface AuditLogEntry {
   id: string;
   timestamp: string;
-  eventType: 'ISSUANCE' | 'ROTATION' | 'REVOCATION' | 'BREACH_ATTEMPT' | 'QUARANTINE';
+  eventType?: 'ISSUANCE' | 'ROTATION' | 'REVOCATION' | 'BREACH_ATTEMPT' | 'QUARANTINE';
   serviceId?: string;
   serviceName?: string;
   spiffeId?: string;
+  actor?: string;
   action: string;
-  outcome: 'SUCCESS' | 'REJECTED';
+  outcome?: string;
+  target?: string;
+  detail?: string;
   reason?: string;
+  ip?: string;
   actorIp?: string;
-  chainHash: string;         // hash of previous entry + this entry content
+  hash?: string;
+  chainHash?: string;
 }
 
 // ── Policies ──
 
-export type PolicySignatureStatus = 'valid' | 'unsigned' | 'tampered' | 'expired';
+export type PolicyStatus = 'draft' | 'simulated' | 'active';
 
 export interface PolicyFile {
   id: string;
   name: string;
-  rego: string;
-  version: string;
+  status?: PolicyStatus;
+  conditions?: string[];
+  regoSource?: string;
+  rego?: string;
+  version: number | string;
   createdAt: string;
+  updatedAt?: string;
   activatedAt?: string;
-  signatureStatus: PolicySignatureStatus;
-  signedBy?: string;         // app-owner key fingerprint
-  isActive: boolean;
+  author?: string;
+  signatureStatus?: 'valid' | 'unsigned' | 'tampered';
+  signedBy?: string;
+  isActive?: boolean;
+  simulatedStats?: {
+    totalRequests: number;
+    blocks: number;
+    falsePositiveRate: number;
+  };
 }
 
 export interface PolicySimulationResult {
@@ -220,4 +238,38 @@ export interface AttackResult {
   isQuarantined?: boolean;
   mitreId?: string;
   details?: string;
+}
+
+// ── Backend Features API Payloads & Responses ──
+
+export interface ServiceRegisterPayload {
+  name: string;
+  cluster?: string;
+  namespace?: string;
+  public_key?: string;
+}
+
+export interface EventIngestPayload {
+  source_service_id: string;
+  dest_service_id: string;
+  geo_origin?: string;
+  payload_size_bytes?: number;
+  hour_of_day?: number;
+  call_frequency?: number;
+  payload_hash?: string;
+}
+
+export interface SignUtilityRequest {
+  rego_source: string;
+}
+
+export interface SignUtilityResponse {
+  rego_source: string;
+  ed25519_signature: string;
+  public_key_base64: string;
+  verified: boolean;
+}
+
+export interface IncidentActionPayload {
+  action: 'quarantine' | 'approve' | 'dismiss_false_positive';
 }

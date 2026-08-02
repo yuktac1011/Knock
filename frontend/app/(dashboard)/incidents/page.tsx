@@ -6,15 +6,17 @@ import { Timeline, Card, Badge, Button } from '@/components/ui';
 import { TrafficGraph } from '@/components/dashboard/TrafficGraph';
 import { IncidentReplayModal, IncidentReplayItem } from '@/components/dashboard/IncidentReplayModal';
 import { Incident, TrafficGraphData } from '@/lib/types';
-import { getIncidents, getTrafficGraph } from '@/lib/api';
+import { getIncidents, getTrafficGraph, takeIncidentAction } from '@/lib/api';
 import { generateIncidents, generateGraphData } from '@/lib/mock-data';
 import { useWebSocket } from '@/lib/ws';
+import { sounds } from '@/lib/audio';
 
 export default function IncidentsPage() {
   const [incidents, setIncidents] = useState<Incident[]>(generateIncidents(15));
   const [graphData, setGraphData] = useState<TrafficGraphData>(generateGraphData());
   const [selectedIncident, setSelectedIncident] = useState<Incident | null>(null);
   const [replayModalIncident, setReplayModalIncident] = useState<IncidentReplayItem | null>(null);
+  const [actingIncidentId, setActingIncidentId] = useState<string | null>(null);
 
   const { subscribe } = useWebSocket();
 
@@ -47,6 +49,27 @@ export default function IncidentsPage() {
       reason: inc.reason,
     };
     setReplayModalIncident(incEvent);
+  };
+
+  const handleAction = async (incId: string, action: 'quarantine' | 'approve' | 'dismiss_false_positive') => {
+    setActingIncidentId(incId);
+    try {
+      await takeIncidentAction(incId, action);
+      if (action === 'quarantine') sounds.playBlock();
+      else sounds.playAllow();
+
+      setIncidents((prev) =>
+        prev.map((i) =>
+          i.id === incId
+            ? { ...i, verdict: action === 'quarantine' ? 'BLOCK' : 'ALLOW', resolvedAt: new Date().toISOString() }
+            : i
+        )
+      );
+    } catch (e) {
+      console.error(e);
+    } finally {
+      setActingIncidentId(null);
+    }
   };
 
   return (
@@ -103,6 +126,26 @@ export default function IncidentsPage() {
                     <span className="text-[var(--nt-text-muted)] block text-[10px]">POST TRUST</span>
                     <strong className="text-sm font-bold text-[#EF4444]">{(activeIncident.trustScoreAfter * 100).toFixed(0)}%</strong>
                   </div>
+                </div>
+
+                {/* Direct Incident Action Triggers */}
+                <div className="flex items-center justify-end gap-3 pt-3 border-t border-[#E5E5E5] dark:border-[#262626]">
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    loading={actingIncidentId === activeIncident.id}
+                    onClick={() => handleAction(activeIncident.id, 'approve')}
+                  >
+                    Dismiss Incident
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="danger"
+                    loading={actingIncidentId === activeIncident.id}
+                    onClick={() => handleAction(activeIncident.id, 'quarantine')}
+                  >
+                    Quarantine Service
+                  </Button>
                 </div>
               </div>
             </Card>
