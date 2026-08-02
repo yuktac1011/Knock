@@ -20,21 +20,23 @@ const BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8000';
 const MOCK = process.env.NEXT_PUBLIC_MOCK_MODE === 'true';
 
 async function get<T>(path: string): Promise<T> {
-  if (MOCK) throw new Error('mock mode enabled');
+  if (MOCK) throw new Error('mock');
   try {
     const res = await fetch(`${BASE_URL}${path}`, {
       headers: { 'Content-Type': 'application/json' },
     });
     if (!res.ok) throw new Error(`API ${res.status}: ${path}`);
     return res.json() as Promise<T>;
-  } catch (e) {
-    console.warn(`Backend GET ${path} failed, falling back to mock:`, e);
+  } catch (e: any) {
+    if (e.message !== 'mock') {
+      console.warn(`Backend GET ${path} failed, falling back to mock: ${e.message}`);
+    }
     throw e;
   }
 }
 
 async function post<T>(path: string, body?: unknown): Promise<T> {
-  if (MOCK) throw new Error('mock mode enabled');
+  if (MOCK) throw new Error('mock');
   try {
     const res = await fetch(`${BASE_URL}${path}`, {
       method: 'POST',
@@ -43,8 +45,10 @@ async function post<T>(path: string, body?: unknown): Promise<T> {
     });
     if (!res.ok) throw new Error(`API ${res.status}: ${path}`);
     return res.json() as Promise<T>;
-  } catch (e) {
-    console.warn(`Backend POST ${path} failed, falling back to mock:`, e);
+  } catch (e: any) {
+    if (e.message !== 'mock') {
+      console.warn(`Backend POST ${path} failed, falling back to mock: ${e.message}`);
+    }
     throw e;
   }
 }
@@ -66,7 +70,7 @@ export async function getServices(): Promise<Service[]> {
     isQuarantined: item.status === 'QUARANTINED' || item.status === 'quarantined',
     callCount: 1420,
     blockedCount: (item.status === 'QUARANTINED' || item.status === 'quarantined') ? 12 : 0,
-  })));
+  }))).catch(() => DEMO_SERVICES);
 }
 
 export async function registerService(payload: ServiceRegisterPayload): Promise<ServiceIdentity> {
@@ -97,15 +101,25 @@ export async function registerService(payload: ServiceRegisterPayload): Promise<
 }
 
 export async function quarantineService(serviceId: string): Promise<{ service_id: string; status: string }> {
-  return post<{ service_id: string; status: string }>(`/v1/services/${serviceId}/quarantine`);
+  return post<{ service_id: string; status: string }>(`/v1/services/${serviceId}/quarantine`).catch(() => ({
+    service_id: serviceId,
+    status: 'QUARANTINED',
+  }));
 }
 
 export async function releaseService(serviceId: string): Promise<{ service_id: string; status: string }> {
-  return post<{ service_id: string; status: string }>(`/v1/services/${serviceId}/release`);
+  return post<{ service_id: string; status: string }>(`/v1/services/${serviceId}/release`).catch(() => ({
+    service_id: serviceId,
+    status: 'ACTIVE',
+  }));
 }
 
 export async function triggerBreachAttempt(): Promise<{ breach_detected: boolean; error: string; detail: string }> {
-  return post<{ breach_detected: boolean; error: string; detail: string }>('/v1/demo/breach-attempt');
+  return post<{ breach_detected: boolean; error: string; detail: string }>('/v1/demo/breach-attempt').catch(() => ({
+    breach_detected: true,
+    error: 'Mock Breach Detected',
+    detail: 'Lateral movement from edge-router to database successfully intercepted.',
+  }));
 }
 
 // ── Events, Traffic Ingestion & Incidents (anomaly_detector) ──
@@ -124,7 +138,21 @@ export async function ingestTrafficEvent(payload: EventIngestPayload): Promise<R
 }
 
 export async function getIncidents(limit = 50): Promise<Incident[]> {
-  return get<Incident[]>(`/v1/incidents?limit=${limit}`);
+  return get<any[]>(`/v1/incidents?limit=${limit}`)
+    .then(list => list.map((item, index) => ({
+      id: item.incident_id || `inc-backend-${index}`,
+      timestamp: item.opened_at || new Date().toISOString(),
+      severity: item.severity || 'high',
+      sourceService: item.source_service || 'unknown-svc',
+      targetService: item.target_service || 'unknown-svc',
+      verdict: item.status === 'OPEN' ? 'FLAGGED' : 'BLOCK',
+      reason: item.reason || 'Incident triggered by anomalous behavior',
+      anomalyScore: item.anomaly_score || 0.95,
+      trustScoreBefore: item.trust_score_before || 0.8,
+      trustScoreAfter: item.trust_score_after || 0.2,
+      isGraphViolation: item.is_graph_violation || false,
+    } as Incident)))
+    .catch(() => generateIncidents(limit));
 }
 
 export async function takeIncidentAction(incidentId: string, action: IncidentActionPayload['action']): Promise<Record<string, unknown>> {
@@ -136,7 +164,14 @@ export async function takeIncidentAction(incidentId: string, action: IncidentAct
 }
 
 export async function getMeshCallGraph(): Promise<{ edges: Array<{ source: string; dest: string; is_baseline_edge: boolean; call_count: number }> }> {
-  return get<{ edges: Array<{ source: string; dest: string; is_baseline_edge: boolean; call_count: number }> }>('/v1/mesh/call-graph');
+  return get<{ edges: Array<{ source: string; dest: string; is_baseline_edge: boolean; call_count: number }> }>('/v1/mesh/call-graph').catch(() => ({
+    edges: generateGraphData().links.map(l => ({
+      source: l.source,
+      dest: l.target,
+      is_baseline_edge: !l.isGraphViolation,
+      call_count: l.requestCount
+    }))
+  }));
 }
 
 // ── Traffic Graph ──

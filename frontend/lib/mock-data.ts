@@ -133,7 +133,7 @@ export function generateIncidents(count = 20): Incident[] {
     // Bake in attack paths for lateral movement incidents
     const isLateralMovement = reason.includes('never spoken');
     return {
-      id: `inc-${now}-${i}-${Math.random().toString(36).slice(2, 6)}`,
+      id: `inc-demo-${i}`,
       timestamp: pastISO(i * 3),
       severity,
       sourceService: src.name,

@@ -59,10 +59,16 @@ export function TrafficGraph({ data, onNodeClick, replayIncident, className }: T
         ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
       }
 
+      // Build ID to Name map to handle real backend UUIDs
+      const idToName: Record<string, string> = {};
+      data.nodes.forEach(n => { idToName[n.id] = n.name; });
+
       // Draw Edges
       data.links.forEach(edge => {
-        const src = NODE_POS[edge.source];
-        const tgt = NODE_POS[edge.target];
+        const srcName = idToName[edge.source] || edge.source;
+        const tgtName = idToName[edge.target] || edge.target;
+        const src = NODE_POS[srcName];
+        const tgt = NODE_POS[tgtName];
         if (!src || !tgt) return;
 
         const isReplayEdge =
@@ -109,7 +115,7 @@ export function TrafficGraph({ data, onNodeClick, replayIncident, className }: T
 
       // Draw Nodes (Square VoiceBox nodes)
       data.nodes.forEach(node => {
-        const pos = NODE_POS[node.id];
+        const pos = NODE_POS[node.name];
         if (!pos) return;
 
         const isReplayNode =
