@@ -1,5 +1,5 @@
 'use client';
-
+  
 export function HowItWorksSection() {
   return (
     <section className="min-h-screen bg-[#0A0A0A] text-[#FAFAFA] p-8 md:p-16 flex flex-col justify-between border-t-4 border-[#262626]">

@@ -4,6 +4,7 @@ import { Service } from '@/lib/types';
 import { useEffect, useRef } from 'react';
 import { clsx } from 'clsx';
 
+
 interface TrustScorePanelProps {
   services: Service[];
   onServiceClick?: (service: Service) => void;

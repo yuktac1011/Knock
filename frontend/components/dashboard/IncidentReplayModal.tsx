@@ -6,6 +6,7 @@ import { translateToCiso } from '@/lib/ciso';
 
 export interface IncidentReplayItem {
   id: string;
+  
   timestamp: string;
   attackType: string;
   sourceService: string;

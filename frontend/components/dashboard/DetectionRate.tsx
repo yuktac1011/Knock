@@ -6,6 +6,7 @@ interface DetectionRateProps {
   health: MeshHealthMetrics;
 }
 
+
 export function DetectionRate({ health }: DetectionRateProps) {
   const detectionPct = (health.detectionRate * 100).toFixed(1);
   const fpPct        = (health.falsePositiveRate * 100).toFixed(1);
@@ -60,6 +61,7 @@ export function DetectionRate({ health }: DetectionRateProps) {
         </div>
         <div className="rounded-lg bg-[#252836] p-2">
           <p className="text-[10px] text-gray-500">False Positive</p>
+         
           <p className={`text-sm font-bold ${parseFloat(fpPct) < 5 ? 'text-emerald-400' : 'text-amber-400'}`}>
             {fpPct}%
           </p>
