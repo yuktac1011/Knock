@@ -59,14 +59,14 @@ export async function getServices(): Promise<Service[]> {
     cluster: item.cluster || 'us-east-1a',
     namespace: item.namespace || 'production',
     trustScore: typeof item.trust_score === 'number' ? item.trust_score : 1.0,
-    trustState: (item.status === 'QUARANTINED' ? 'quarantined' : (item.trust_score ?? 1.0) >= 0.8 ? 'trusted' : (item.trust_score ?? 1.0) >= 0.4 ? 'flagged' : 'blocked') as TrustState,
+    trustState: (item.status === 'QUARANTINED' || item.status === 'quarantined' ? 'quarantined' : (item.trust_score ?? 1.0) >= 0.8 ? 'trusted' : (item.trust_score ?? 1.0) >= 0.4 ? 'flagged' : 'blocked') as TrustState,
     tokenExpiry: new Date(Date.now() + 60000).toISOString(),
     lastSeen: item.created_at || new Date().toISOString(),
     anomalyScore: 0.08,
-    isQuarantined: item.status === 'QUARANTINED',
+    isQuarantined: item.status === 'QUARANTINED' || item.status === 'quarantined',
     callCount: 1420,
-    blockedCount: item.status === 'QUARANTINED' ? 12 : 0,
-  }))).catch(() => DEMO_SERVICES);
+    blockedCount: (item.status === 'QUARANTINED' || item.status === 'quarantined') ? 12 : 0,
+  })));
 }
 
 export async function registerService(payload: ServiceRegisterPayload): Promise<ServiceIdentity> {
@@ -97,25 +97,15 @@ export async function registerService(payload: ServiceRegisterPayload): Promise<
 }
 
 export async function quarantineService(serviceId: string): Promise<{ service_id: string; status: string }> {
-  return post<{ service_id: string; status: string }>(`/v1/services/${serviceId}/quarantine`).catch(() => ({
-    service_id: serviceId,
-    status: 'quarantined',
-  }));
+  return post<{ service_id: string; status: string }>(`/v1/services/${serviceId}/quarantine`);
 }
 
 export async function releaseService(serviceId: string): Promise<{ service_id: string; status: string }> {
-  return post<{ service_id: string; status: string }>(`/v1/services/${serviceId}/release`).catch(() => ({
-    service_id: serviceId,
-    status: 'active',
-  }));
+  return post<{ service_id: string; status: string }>(`/v1/services/${serviceId}/release`);
 }
 
 export async function triggerBreachAttempt(): Promise<{ breach_detected: boolean; error: string; detail: string }> {
-  return post<{ breach_detected: boolean; error: string; detail: string }>('/v1/demo/breach-attempt').catch(() => ({
-    breach_detected: true,
-    error: 'HTTP_403_FORBIDDEN',
-    detail: 'Control plane rejected unauthorized identity forge attempt. Public key hash mismatch.',
-  }));
+  return post<{ breach_detected: boolean; error: string; detail: string }>('/v1/demo/breach-attempt');
 }
 
 // ── Events, Traffic Ingestion & Incidents (anomaly_detector) ──
@@ -134,7 +124,7 @@ export async function ingestTrafficEvent(payload: EventIngestPayload): Promise<R
 }
 
 export async function getIncidents(limit = 50): Promise<Incident[]> {
-  return get<Incident[]>(`/v1/incidents?limit=${limit}`).catch(() => generateIncidents(limit));
+  return get<Incident[]>(`/v1/incidents?limit=${limit}`);
 }
 
 export async function takeIncidentAction(incidentId: string, action: IncidentActionPayload['action']): Promise<Record<string, unknown>> {
@@ -146,18 +136,35 @@ export async function takeIncidentAction(incidentId: string, action: IncidentAct
 }
 
 export async function getMeshCallGraph(): Promise<{ edges: Array<{ source: string; dest: string; is_baseline_edge: boolean; call_count: number }> }> {
-  return get<{ edges: Array<{ source: string; dest: string; is_baseline_edge: boolean; call_count: number }> }>('/v1/mesh/call-graph').catch(() => ({
-    edges: [
-      { source: 'order-svc', dest: 'payment-svc', is_baseline_edge: true, call_count: 1420 },
-      { source: 'payment-svc', dest: 'auth-svc', is_baseline_edge: true, call_count: 980 },
-      { source: 'inventory-svc', dest: 'auth-svc', is_baseline_edge: false, call_count: 3 },
-    ],
-  }));
+  return get<{ edges: Array<{ source: string; dest: string; is_baseline_edge: boolean; call_count: number }> }>('/v1/mesh/call-graph');
 }
 
 // ── Traffic Graph ──
 export async function getTrafficGraph(): Promise<TrafficGraphData> {
-  return get<TrafficGraphData>('/v1/traffic-graph').catch(() => generateGraphData());
+  try {
+    const [services, graph] = await Promise.all([
+      getServices(),
+      getMeshCallGraph()
+    ]);
+    
+    return {
+      nodes: services.map(s => ({
+        id: s.id,
+        name: s.name,
+        trustScore: s.trustScore,
+        trustState: s.trustState
+      })),
+      links: graph.edges.map(e => ({
+        source: e.source,
+        target: e.dest,
+        isBlocked: !e.is_baseline_edge,
+        trafficVolume: e.call_count
+      }))
+    };
+  } catch (err) {
+    console.error('getTrafficGraph failed:', err);
+    return { nodes: [], links: [] };
+  }
 }
 
 // ── Audit Log ──
@@ -227,7 +234,16 @@ export async function activatePolicy(policyId: string, signature: string, public
 
 // ── Identity ──
 export async function getIdentities(): Promise<ServiceIdentity[]> {
-  return get<ServiceIdentity[]>('/v1/identities').catch(() => generateIdentities());
+  return get<any[]>('/v1/services').then(list => list.map(item => ({
+    id: String(item.service_id || item.id || `svc-${item.name}`),
+    serviceId: String(item.service_id || item.id || `sid-${item.name}`),
+    serviceName: item.name,
+    spiffeId: item.spiffe_id || `spiffe://knock/ns/${item.namespace || 'production'}/sa/${item.name}`,
+    publicKeyHash: item.public_key || `ed25519:${Math.random().toString(36).substring(2, 12)}`,
+    isRevoked: item.status === 'QUARANTINED' || item.status === 'quarantined',
+    lastRotated: item.created_at || item.registered_at || new Date().toISOString(),
+    rotationCount: 1,
+  })));
 }
 
 export async function revokeToken(tokenJti: string): Promise<void> {
