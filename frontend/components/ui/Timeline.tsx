@@ -33,6 +33,12 @@ export function Timeline({ incidents, onIncidentClick, className }: TimelineProp
                 {inc.isGraphViolation && (
                   <Badge variant="neutral">GRAPH VIOLATION</Badge>
                 )}
+                {inc.status === 'CONTAINED' && (
+                  <Badge variant="quarantined">QUARANTINED</Badge>
+                )}
+                {inc.status === 'RESOLVED' && (
+                  <Badge variant="trusted">DISMISSED</Badge>
+                )}
               </div>
               <time className="text-xs text-[var(--nt-text-muted)] font-mono whitespace-nowrap">
                 {format(new Date(inc.timestamp), 'HH:mm:ss')}

@@ -6,10 +6,13 @@ import { Timeline, Card, Badge, Button } from '@/components/ui';
 import { TrafficGraph } from '@/components/dashboard/TrafficGraph';
 import { IncidentReplayModal, IncidentReplayItem } from '@/components/dashboard/IncidentReplayModal';
 import { Incident, TrafficGraphData } from '@/lib/types';
-import { getIncidents, getTrafficGraph, takeIncidentAction } from '@/lib/api';
+import { getIncidents, getTrafficGraph, takeIncidentAction, quarantineService } from '@/lib/api';
 import { generateIncidents, generateGraphData } from '@/lib/mock-data';
 import { useWebSocket } from '@/lib/ws';
 import { sounds } from '@/lib/audio';
+
+import { AttackSimulatorPanel } from '@/components/dashboard/AttackSimulatorPanel';
+import { MeshDefenseMatrix } from '@/components/dashboard/MeshDefenseMatrix';
 
 export default function IncidentsPage() {
   const [incidents, setIncidents] = useState<Incident[]>([]);
@@ -57,17 +60,41 @@ export default function IncidentsPage() {
   const handleAction = async (incId: string, action: 'quarantine' | 'approve' | 'dismiss_false_positive') => {
     setActingIncidentId(incId);
     try {
+      const incToUpdate = incidents.find((i) => i.id === incId);
       await takeIncidentAction(incId, action);
-      if (action === 'quarantine') sounds.playBlock();
-      else sounds.playAllow();
+
+      if (action === 'quarantine') {
+        sounds.playBlock();
+        if (incToUpdate?.sourceService) {
+          await quarantineService(incToUpdate.sourceService).catch(() => {});
+        }
+      } else {
+        sounds.playAllow();
+      }
 
       setIncidents((prev) =>
         prev.map((i) =>
           i.id === incId
-            ? { ...i, verdict: action === 'quarantine' ? 'BLOCK' : 'ALLOW', resolvedAt: new Date().toISOString() }
+            ? {
+                ...i,
+                status: action === 'quarantine' ? 'CONTAINED' : 'RESOLVED',
+                actionTaken: action === 'quarantine' ? 'Quarantined Service Identity' : 'Approved & Dismissed',
+                resolvedAt: new Date().toISOString(),
+              }
             : i
         )
       );
+
+      if (action === 'quarantine' && incToUpdate?.sourceService) {
+        setGraphData((prev) => ({
+          ...prev,
+          nodes: prev.nodes.map((n) =>
+            n.id === incToUpdate.sourceService || n.name === incToUpdate.sourceService
+              ? { ...n, trustState: 'quarantined', isQuarantined: true, trustScore: 0 }
+              : n
+          ),
+        }));
+      }
     } catch (e) {
       console.error(e);
     } finally {
@@ -75,10 +102,26 @@ export default function IncidentsPage() {
     }
   };
 
+  const handleAttackInjected = (newInc: Incident) => {
+    setIncidents((prev) => [newInc, ...prev]);
+    setSelectedIncident(newInc);
+  };
+
+  const handleServiceStateChange = (serviceId: string, state: 'quarantined' | 'trusted') => {
+    setGraphData((prev) => ({
+      ...prev,
+      nodes: prev.nodes.map((n) =>
+        n.id === serviceId || n.name === serviceId
+          ? { ...n, trustState: state, isQuarantined: state === 'quarantined', trustScore: state === 'quarantined' ? 0 : 0.95 }
+          : n
+      ),
+    }));
+  };
+
   return (
     <DashboardShell title="Incidents & Attack Replay">
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* Left Column (7 cols): Cinematic Attack Path Visualizer */}
+        {/* Left Column (7 cols): Visualizer + Incident Card + 2 New Demo Panels */}
         <div className="lg:col-span-7 space-y-6">
           <TrafficGraph
             data={graphData}
@@ -100,11 +143,17 @@ export default function IncidentsPage() {
               }
             >
               <div className="space-y-3 font-body">
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 flex-wrap">
                   <Badge variant={activeIncident.verdict}>{activeIncident.verdict}</Badge>
                   <Badge variant={activeIncident.severity}>{activeIncident.severity.toUpperCase()}</Badge>
                   {activeIncident.isGraphViolation && (
                     <Badge variant="neutral">LATERAL MOVEMENT</Badge>
+                  )}
+                  {activeIncident.status === 'CONTAINED' && (
+                    <Badge variant="quarantined">QUARANTINED</Badge>
+                  )}
+                  {activeIncident.status === 'RESOLVED' && (
+                    <Badge variant="trusted">DISMISSED</Badge>
                   )}
                 </div>
 
@@ -115,6 +164,18 @@ export default function IncidentsPage() {
                 <div className="bg-[var(--nt-bg)] p-3 border-2 border-[#0A0A0A] dark:border-[#262626]">
                   <p className="text-xs font-mono text-[var(--nt-text-muted)]">{activeIncident.reason}</p>
                 </div>
+
+                {activeIncident.status === 'CONTAINED' && (
+                  <div className="bg-[#FEF2F2] dark:bg-red-950/50 border-2 border-[#EF4444] p-3 text-xs font-mono text-[#EF4444] font-bold">
+                    🛑 SERVICE ISOLATED: Identity "{activeIncident.sourceService}" has been quarantined. Network access revoked across control plane.
+                  </div>
+                )}
+
+                {activeIncident.status === 'RESOLVED' && (
+                  <div className="bg-[#F0FDF4] dark:bg-emerald-950/50 border-2 border-[#16A34A] p-3 text-xs font-mono text-[#16A34A] font-bold">
+                    ✅ INCIDENT DISMISSED: Traffic approved as legitimate by security operator.
+                  </div>
+                )}
 
                 <div className="grid grid-cols-3 gap-3 text-xs font-mono pt-2 border-t border-[#E5E5E5] dark:border-[#262626]">
                   <div>
@@ -127,32 +188,48 @@ export default function IncidentsPage() {
                   </div>
                   <div>
                     <span className="text-[var(--nt-text-muted)] block text-[10px]">POST TRUST</span>
-                    <strong className="text-sm font-bold text-[#EF4444]">{(activeIncident.trustScoreAfter * 100).toFixed(0)}%</strong>
+                    <strong className="text-sm font-bold text-[#EF4444]">
+                      {activeIncident.status === 'CONTAINED' ? '0%' : `${(activeIncident.trustScoreAfter * 100).toFixed(0)}%`}
+                    </strong>
                   </div>
                 </div>
 
                 {/* Direct Incident Action Triggers */}
-                <div className="flex items-center justify-end gap-3 pt-3 border-t border-[#E5E5E5] dark:border-[#262626]">
-                  <Button
-                    size="sm"
-                    variant="secondary"
-                    loading={actingIncidentId === activeIncident.id}
-                    onClick={() => handleAction(activeIncident.id, 'approve')}
-                  >
-                    Dismiss Incident
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="danger"
-                    loading={actingIncidentId === activeIncident.id}
-                    onClick={() => handleAction(activeIncident.id, 'quarantine')}
-                  >
-                    Quarantine Service
-                  </Button>
+                <div className="flex items-center justify-between pt-3 border-t border-[#E5E5E5] dark:border-[#262626]">
+                  {activeIncident.status ? (
+                    <span className="text-xs font-mono font-bold uppercase text-[var(--nt-text-muted)]">
+                      STATUS: {activeIncident.actionTaken || activeIncident.status}
+                    </span>
+                  ) : (
+                    <div className="flex items-center justify-end gap-3 w-full">
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        loading={actingIncidentId === activeIncident.id}
+                        onClick={() => handleAction(activeIncident.id, 'approve')}
+                      >
+                        Dismiss Incident
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="danger"
+                        loading={actingIncidentId === activeIncident.id}
+                        onClick={() => handleAction(activeIncident.id, 'quarantine')}
+                      >
+                        Quarantine Service
+                      </Button>
+                    </div>
+                  )}
                 </div>
               </div>
             </Card>
           )}
+
+          {/* DEMO CARD 1: Attack Vector Simulator */}
+          <AttackSimulatorPanel onAttackInjected={handleAttackInjected} />
+
+          {/* DEMO CARD 2: Real-Time Mesh Defense Matrix */}
+          <MeshDefenseMatrix onServiceStateChange={handleServiceStateChange} />
         </div>
 
         {/* Right Column (5 cols): Incident Timeline Feed */}

@@ -79,6 +79,8 @@ export interface Incident {
   tokenId?: string;
   resolvedAt?: string;
   resolvedBy?: string;
+  status?: 'OPEN' | 'CONTAINED' | 'RESOLVED' | 'FALSE_POSITIVE';
+  actionTaken?: string;
 }
 
 // ── Decisions (real-time feed) ──
